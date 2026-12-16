@@ -11,7 +11,7 @@ needs-decision (Nick's call, settings or hands), done, blocked.
 | N1 | Copy letter-tracer's engine, Playwright setup and tools; take out letters, the case button, word mode and the stroke-order note | start | M | 3 | done |
 | N2 | Digits 0-9 in Handwriting Without Tears stroke order (1 plain line down, open-top 4, 5 hat last, 8 from the top centre), sourced in README.md | start | S | 3 | done |
 | N3 | Counting: after a star, a ten frame with as many dots as the number | start | S | 2 | done |
-| N4 | Deploy to metacrystal.com/number-tracer.html: a workflow copied from letter-tracer, gated on `npm test`, its own `SFTP_USER` / `SFTP_PASSWORD` secrets set by Nick; then link it from the site's Projects and Steven pages | start | S | 3 | done |
+| N4 | Deploy to metacrystal.com/number-tracer.html: `tools/deploy.ps1` with the site's SSH login (no repo secret), a test-only workflow; then link it from the site's Projects and Steven pages | start | S | 3 | done |
 | N5 | Check it by hand on a real phone and a tablet: both modes, every digit, a resize, a rotation, a reload | start | S | 3 | needs-decision |
 | N6 | Watch a child trace a few numbers; check the ten frame shows long enough to count (it goes with the message after 1.8 s) and tune if not | N3 | S | 2 | needs-decision |
 | N7 | Blocks mode draws digits in the system font (Arial Black), whose 4 is closed at the top while Lines teaches HWT's open 4; draw the Blocks digits from the paths instead, or accept the difference | N2 | M | 1 | needs-decision |
@@ -24,6 +24,9 @@ needs-decision (Nick's call, settings or hands), done, blocked.
 
 - Commit, push to GitHub (`gizmo2222/number-tracer`, public like letter-tracer), deploy, and update the
   metacrystal.com pages that link to it.
+- Deploy with the metacrystal.com site's existing login, not new secrets for this repo. GitHub secrets cannot
+  be read back, so the site's `DEPLOY_KEY` cannot be copied: `tools/deploy.ps1` uploads from Nick's machine
+  with the `metacrystal-dh` SSH host instead, and the workflow only runs the tests.
 
 - A sibling app, not a mode inside letter-tracer; letter-tracer is read-only from here.
 - One HTML file, no build step, no server code, finger or mouse: as letter-tracer.

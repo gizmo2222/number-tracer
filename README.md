@@ -100,4 +100,12 @@ npm test
 
 ## Deploy
 
-`.github/workflows/deploy.yml` uploads `index.html` to `metacrystal.com/number-tracer.html` over SFTP on every push to `main`, or from **Run workflow** on the Actions tab (from `main` only). The upload waits for a `test` job that runs `npm test`, so a failing suite stops the deploy. It uses the `SFTP_USER` and `SFTP_PASSWORD` repo secrets (the same login as letter-tracer, set on this repo separately), and the server's SSH host keys are pinned in `.github/known_hosts`, copied from letter-tracer.
+The repo is `gizmo2222/number-tracer`. `.github/workflows/test.yml` runs `npm test` on every push and pull request; it deploys nothing, so the repo holds no deploy secret.
+
+`tools/deploy.ps1` uploads `index.html` to `metacrystal.com/number-tracer.html` over SFTP with the SSH login already set up for the metacrystal.com site (the `metacrystal-dh` host in `$HOME\.ssh\config`). It deploys only a clean `main` that matches `origin/main`, pins the server's host keys from `.github/known_hosts`, and then checks that the live page matches `index.html`. Push `main`, wait for the Test run to pass, then:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\deploy.ps1
+```
+
+`-WhatIf` runs the checks and shows the upload without doing it.

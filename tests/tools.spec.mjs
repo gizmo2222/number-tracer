@@ -101,30 +101,66 @@ test('the balance script writes one row per scenario, and rejects a bad argument
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-// Backlog B10: the page's CSP names the script's SHA-256, so an edit to the script blocks the page until
-// P4-4, P4-5, P4-6, P4-11: the deploy workflow reads only, runs actions pinned by SHA, deploys only main
-// and only after the test job passes.
-test('the deploy workflow is read-only, pinned, main-only and gated on the tests', () => {
-  const yml = fs.readFileSync('.github/workflows/deploy.yml', 'utf8');
+// P4-5, P4-6, P4-11: the test workflow reads only, runs actions pinned by SHA and runs the suite. It has
+// no deploy job: tools/deploy.ps1 deploys with the site's SSH login, so the repo holds no secret.
+test('the test workflow is read-only, pinned, runs npm test and deploys nothing', () => {
+  const yml = fs.readFileSync('.github/workflows/test.yml', 'utf8');
   expect(yml).toMatch(/^permissions:\n  contents: read$/m);
   const uses = [...yml.matchAll(/uses: (\S+)/g)].map(m => m[1]);
   expect(uses.length).toBeGreaterThan(0);
   for (const u of uses) expect(u).toMatch(/@[0-9a-f]{40}$/);
-  const deploy = yml.slice(yml.indexOf('\n  deploy:'));
-  expect(deploy).toMatch(/^    needs: test$/m);
-  expect(deploy).toMatch(/^    if: github\.ref == 'refs\/heads\/main'$/m);
   expect(yml).toMatch(/^  test:[\s\S]*npm test/m);
+  expect(yml).not.toMatch(/secrets\.|sftp|^  deploy:/m);
 });
 
 // setup-node v4 ran on the deprecated Node 20; v5 and later run on Node 24.
 test('every pinned action names its tag, and setup-node is a Node 24 release', () => {
-  const yml = fs.readFileSync('.github/workflows/deploy.yml', 'utf8');
+  const yml = fs.readFileSync('.github/workflows/test.yml', 'utf8');
   const pins = [...yml.matchAll(/uses: (\S+)@[0-9a-f]{40} # v(\d+)\S*$/gm)];
   expect(pins.length).toBe([...yml.matchAll(/uses: /g)].length);
   const node = pins.find(m => m[1] === 'actions/setup-node');
   expect(Number(node[2])).toBeGreaterThanOrEqual(5);
 });
 
+// deploy.ps1 uploads only a clean main that matches origin/main; -WhatIf runs the checks and uploads nothing.
+test('deploy.ps1 refuses a dirty tree, an unpushed commit and another branch, and -WhatIf uploads nothing', () => {
+  const ps = process.platform === 'win32' ? 'powershell' : 'pwsh';
+  const git = (cwd, ...a) => spawnSync('git', a, { cwd, encoding: 'utf8' });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nt-deploy-'));
+  try {
+    const bare = path.join(dir, 'origin.git'), work = path.join(dir, 'work');
+    git(dir, 'init', '-q', '--bare', '-b', 'main', bare);
+    git(dir, 'init', '-q', '-b', 'main', work);
+    fs.mkdirSync(path.join(work, '.github'));
+    fs.writeFileSync(path.join(work, 'index.html'), '<!DOCTYPE html>\n');
+    fs.writeFileSync(path.join(work, '.github', 'known_hosts'), '');
+    const commit = (...a) => git(work, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', ...a);
+    git(work, 'add', '.');
+    commit('-m', 'page');
+    git(work, 'remote', 'add', 'origin', bare);
+    git(work, 'push', '-q', 'origin', 'main');
+    const run = () => spawnSync(ps, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+      path.resolve('tools/deploy.ps1'), '-WhatIf', '-HostAlias', 'nt-no-such-host'], { cwd: work, encoding: 'utf8' });
+    let r = run();
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toContain('would run: put');
+    fs.writeFileSync(path.join(work, 'index.html'), 'changed\n');
+    r = run();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('working tree has changes');
+    git(work, 'checkout', '-q', '--', 'index.html');
+    commit('--allow-empty', '-m', 'unpushed');
+    r = run();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('does not match origin/main');
+    git(work, 'checkout', '-q', '-b', 'topic');
+    r = run();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('deploy only from main');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Backlog B10: the page's CSP names the script's SHA-256, so an edit to the script blocks the page until
 // the hash is updated.
 test('the CSP meta in index.html names the hash of the inline script', () => {
   const r = node(['tools/csp-hash.mjs']);

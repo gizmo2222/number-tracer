@@ -60,9 +60,10 @@ in localStorage under `numbertracer:v1`).
 
 ## Deploy
 
-`.github/workflows/deploy.yml` uploads `index.html` over SFTP to `metacrystal.com/number-tracer.html`
-**on every push to `main`**, once its `test` job (`npm test`) passes; a manual run deploys only from `main`. So a
-push to `main` is a deploy: it needs Nick's OK. Work on branches; never push `main` without asking. The
+Remote `gizmo2222/number-tracer`. `.github/workflows/test.yml` runs `npm test` on every push; it deploys nothing
+and the repo holds no deploy secret. `tools/deploy.ps1` uploads `index.html` to
+`metacrystal.com/number-tracer.html` with the site's SSH login (`metacrystal-dh`), only from a clean `main` that
+matches `origin/main`, then checks the live page. A deploy needs Nick's OK, and so does a push to `main`. The
 metacrystal.com Projects and Steven pages link to it (repo `F:\dev\metacrystal-site`).
 
 ## How the code fits together
