@@ -40,7 +40,7 @@
   {"id": "M39", "area": "scoring", "find": "if (onLetter) inkOn += segLen; else inkOff += segLen;", "replace": "inkOn += segLen;"},
   {"id": "M40", "area": "input",   "find": "  if (touchId !== null) return;\n  const t = e.changedTouches[0];", "replace": "  const t = e.changedTouches[0];"},
   {"id": "M41", "area": "input",   "find": "e => { if (e.button === 0) startDraw(canvasPos(e)); }", "replace": "e => { startDraw(canvasPos(e)); }"},
-  {"id": "M42", "area": "lines",   "find": "if (s.frontier < 0 && !near(s.pts[0])) break;", "replace": "if (s.frontier < 0 && !near(s.pts[0]) && !near(s.pts[1])) break;"},
+  {"id": "M42", "area": "lines",   "find": "if (s.frontier >= 0 || near(s.pts[0])) {", "replace": "if (s.frontier >= 0 || near(s.pts[0]) || near(s.pts[1])) {"},
   {"id": "M43", "area": "lines",   "find": "for (let j = s.frontier + 1; j <= last; j++) if (near(s.pts[j]) && ahead(s.pts, j)) next = j;", "replace": "for (let j = 0; j < s.pts.length; j++) if (near(s.pts[j]) && ahead(s.pts, j)) next = j;"},
   {"id": "M44", "area": "lines",   "find": "return strokes.some(s => s.pts.some((p, i) => i > 0 ? nearSeg(s.pts[i - 1], p) : near(p)));", "replace": "return strokes.some(s => s.pts.some(p => near(p)));"},
   {"id": "M45", "area": "lines",   "find": "if (strokeChanged && !replaying) drawGuide();", "replace": ""},
@@ -60,5 +60,8 @@
   {"id": "M59", "area": "config",  "find": "DETECT_MIN      = 12", "replace": "DETECT_MIN      = 2"},
   {"id": "M60", "area": "scoring", "find": "replaying || celebrated || retryTimer || isDrawing) return;", "replace": "replaying || celebrated || retryTimer) return;"},
   {"id": "M61", "area": "blocks",  "find": "const r   = Math.min(hitRadius(), STROKE_CSS * dpr);", "replace": "const r   = hitRadius();"},
-  {"id": "M62", "area": "blocks",  "find": "BUCKETS_PER_LETTER = 25", "replace": "BUCKETS_PER_LETTER = 6"}
+  {"id": "M62", "area": "blocks",  "find": "BUCKETS_PER_LETTER = 25", "replace": "BUCKETS_PER_LETTER = 6"},
+  {"id": "M63", "area": "lines",   "find": "if (dd < bestD && near(p) && ahead(s.base, j))", "replace": "if (dd < bestD && near(p))"},
+  {"id": "M64", "area": "lines",   "find": "s.closed && s.frontier <= ORDER_SLACK && offStart && !anchored", "replace": "s.closed && s.frontier <= ORDER_SLACK && !anchored"},
+  {"id": "M65", "area": "lines",   "find": "s.frontier = -1; s.pts = s.base;", "replace": "s.frontier = -1;"}
 ]

@@ -19,6 +19,7 @@ needs-decision (Nick's call, settings or hands), done, blocked.
 | N9 | Shapes (circle, square, triangle, star) as a second set, traced the same way | start (out of scope for now) | M | 2 | todo |
 | N10 | Run the full mutation check once (`node tools/mutate.mjs --work $env:TEMP\nt-mutants-new`, about an hour) and record the result here | start | S | 1 | todo |
 | N11 | Add a licence (the repo has none, like letter-tracer) | start | S | 1 | needs-decision |
+| N12 | A closed loop (0, 8) starts wherever the finger meets it going the right way, not only at the top: Nick traced the 0 from elsewhere and needed two laps | Nick's live test | S | 3 | done |
 
 ## Decisions (Nick, 2026-12-16)
 

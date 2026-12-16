@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/OLaoFPfivVlFftnhRoWlR9jeM8sEBwdasDux3K+YjY='; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-emYoL5tGZS8TGwxhzHA1/x0Qb1ZaxcehEPjlP5sPDUo='; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Trace the numbers 0 to 9 with a finger or a mouse. Every number is free, with no ads, nothing to buy and no account, and nothing you do is sent anywhere.">
   <title>Number Tracer</title>
   <style>
@@ -660,7 +660,8 @@ let lastX = 0, lastY = 0;
 let replaying     = false;  // true while redrawing logged ink (no celebrations)
 let retryTimer    = null;   // set while the "try again" message is showing
 // Lines mode: one entry per stroke, traced in order
-//   { d: path string, pts: [[x, y], ...] in canvas px, frontier: last point reached in order }
+//   { d: path string, pts: [[x, y], ...] in canvas px (a closed loop's turned to start where the finger met it),
+//     base: pts in the path's own order, closed: ends where it starts, frontier: last point reached in order }
 let strokes       = [];
 let currentStroke = 0;
 
@@ -866,7 +867,7 @@ function updateLetterDisplay() {
 }
 
 function resetCoverage() {
-  strokes.forEach(s => { s.frontier = -1; });
+  strokes.forEach(s => { s.frontier = -1; s.pts = s.base; });
   currentStroke = 0;
   coveredBuckets.clear();
   inkOn = inkOff = 0;
@@ -912,7 +913,9 @@ function buildStrokes() {
       const pt = el.getPointAtLength(len * i / n);
       pts.push([ox + pt.x * scale, oy + pt.y * scale]);
     }
-    return { d, pts, frontier: -1 };
+    // A closed loop (the 0, the 8) ends where it starts; base keeps the path's own order
+    const closed = Math.hypot(pts[0][0] - pts[n][0], pts[0][1] - pts[n][1]) < 1;
+    return { d, pts, base: pts, closed, frontier: -1 };
   });
 
   document.body.removeChild(svg);
@@ -1088,13 +1091,32 @@ function markCoverageLine(cssX, cssY, fromX = cssX, fromY = cssY) {
     const [ax, ay] = pts[Math.max(0, j - 1)], [bx, by] = pts[Math.min(pts.length - 1, j + 1)];
     return mx * (bx - ax) + my * (by - ay) > 0;
   };
-  let strokeChanged = false;
+  let strokeChanged = false, anchored = false;
   while (currentStroke < strokes.length) {
     const s = strokes[currentStroke];
-    if (s.frontier < 0 && !near(s.pts[0])) break;   // a stroke starts at its start
     let next = -1;
     const last = Math.min(s.pts.length - 1, s.frontier + 1 + ORDER_SLACK);
-    for (let j = s.frontier + 1; j <= last; j++) if (near(s.pts[j]) && ahead(s.pts, j)) next = j;
+    if (s.frontier >= 0 || near(s.pts[0])) {   // a stroke starts at its start...
+      for (let j = s.frontier + 1; j <= last; j++) if (near(s.pts[j]) && ahead(s.pts, j)) next = j;
+    }
+    // ...but a closed loop has no true start: it starts wherever the finger meets it heading the
+    // stroke's way, and moves there again while barely begun if the finger leaves that stretch
+    // (a touch somewhere else, or a start the wrong way round)
+    const offStart = s.frontier < 0 || !s.pts.slice(0, last + 1).some(near);
+    if (next < 0 && s.closed && s.frontier <= ORDER_SLACK && offStart && !anchored) {
+      anchored = true;
+      const ring = s.base.slice(0, -1);
+      let best = -1, bestD = Infinity;
+      ring.forEach((p, j) => {
+        const dd = (px - p[0]) ** 2 + (py - p[1]) ** 2;
+        if (dd < bestD && near(p) && ahead(s.base, j)) { best = j; bestD = dd; }
+      });
+      if (best >= 0) {
+        s.pts = ring.slice(best).concat(ring.slice(0, best), [ring[best]]);
+        next = 0;
+        strokeChanged = true;   // the start dot moves under the finger
+      }
+    }
     if (next < 0) break;
     s.frontier = next;
     if (s.frontier + 1 >= Math.ceil(s.pts.length * STROKE_DONE)) {

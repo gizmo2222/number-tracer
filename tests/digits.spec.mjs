@@ -84,6 +84,40 @@ test('5 needs its hat last: the hat first does nothing', async ({ page }) => {
   expect(await state(page)).toMatchObject({ currentStroke: 0, celebrated: false });
 });
 
+// A closed loop (0, 8) starts wherever the finger meets it, going the stroke's way: one lap from
+// anywhere earns the star; the wrong way round does nothing.
+const loopFrom = (page, at, reverse = false) => page.evaluate(([at, reverse]) => {
+  const r = drawCanvas.getBoundingClientRect();
+  const ring = strokes[0].base.slice(0, -1).map(([x, y]) => [r.left + x / dpr, r.top + y / dpr]);
+  const k = Math.floor(ring.length * at);
+  const lap = ring.slice(k).concat(ring.slice(0, k), [ring[k]]);
+  return reverse ? lap.reverse() : lap;
+}, [at, reverse]);
+
+for (const d of [0, 8]) for (const at of [0.25, 0.5, 0.8]) {
+  test(`${d} traced once round from ${at * 100}% of the way earns a star`, async ({ page }) => {
+    await loadApp(page, { digit: d });
+    await mouseStroke(page, densify(await loopFrom(page, at)));
+    expect(await state(page)).toMatchObject({ letter: String(d), celebrated: true, totalStars: 1 });
+  });
+}
+
+test('0 traced the wrong way round does nothing, wherever it starts', async ({ page }) => {
+  await loadApp(page, { digit: 0 });
+  await mouseStroke(page, densify(await loopFrom(page, 0.5, true)));
+  const s = await state(page);
+  expect(s).toMatchObject({ currentStroke: 0, celebrated: false });
+  expect(s.coverage).toBeLessThan(0.1);
+});
+
+test('0: a touch that goes nowhere, then a lap from elsewhere, earns a star', async ({ page }) => {
+  await loadApp(page, { digit: 0 });
+  const [p] = await loopFrom(page, 0.6);
+  await mouseStroke(page, [p, p]);
+  await mouseStroke(page, densify(await loopFrom(page, 0.3)));
+  expect(await state(page)).toMatchObject({ celebrated: true, totalStars: 1 });
+});
+
 test('a "try again" message hides the counting frame', async ({ page }) => {
   await loadApp(page, { digit: 4 });
   const hidden = await page.evaluate(() => {

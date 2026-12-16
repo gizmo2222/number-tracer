@@ -16,6 +16,7 @@ Pick a number (tap the big number at the top, or use ◀ ▶), then trace it. A 
 
 - The stroke to trace now is highlighted. A pulsing dot marks where it starts (numbered when the number has more than one stroke, as 4 and 5 do) and an arrow shows which way to go.
 - A stroke only counts when it's traced from its start in the right direction. Starting at the wrong end, or jumping into the middle, does nothing.
+- A closed loop (the 0, and the 8) has no wrong end, so it starts wherever the finger first meets it, going the right way round (anticlockwise for the 0), and finishes after one lap. The start dot moves there.
 - When a stroke is done, the next one lights up. Finishing the last stroke finishes the number.
 
 **Blocks mode** shows a solid number to colour in. The number is done when about 80% of it is coloured.
