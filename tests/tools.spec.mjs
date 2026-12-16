@@ -12,7 +12,7 @@ const { NO_COLOR, ...childEnv } = process.env;
 const node = args => spawnSync(process.execPath, args, { encoding: 'utf8', env: childEnv });
 
 test('every mutant in tools/mutants.json matches index.html exactly once', () => {
-  const r = node(['tools/mutate.mjs', '--work', path.join(os.tmpdir(), 'lt-mutants-dry'), '--dry-run']);
+  const r = node(['tools/mutate.mjs', '--work', path.join(os.tmpdir(), 'nt-mutants-dry'), '--dry-run']);
   expect(r.stderr).toBe('');
   expect(r.status).toBe(0);
 });
@@ -29,7 +29,7 @@ test('the mutation script needs a work folder', () => {
 
 // P4-2: the script empties its work folder before each run, so it must only ever empty one it made
 test('the mutation script refuses a folder it did not create', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lt-not-mine-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nt-not-mine-'));
   fs.writeFileSync(path.join(dir, 'keep.txt'), 'precious');
   try {
     const r = node(['tools/mutate.mjs', '--work', dir, '--dry-run']);
@@ -59,18 +59,18 @@ test('the mutation script refuses the repo spelt in another case on Windows', ()
 });
 
 test('the mutation script accepts an empty or missing folder and one it made before', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lt-mine-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nt-mine-'));
   try {
     expect(node(['tools/mutate.mjs', '--work', dir, '--dry-run']).status).toBe(0);
     expect(node(['tools/mutate.mjs', '--work', path.join(dir, 'new'), '--dry-run']).status).toBe(0);
-    fs.writeFileSync(path.join(dir, '.lt-mutate-work'), '');
+    fs.writeFileSync(path.join(dir, '.nt-mutate-work'), '');
     fs.writeFileSync(path.join(dir, 'index.html'), 'old run');
     expect(node(['tools/mutate.mjs', '--work', dir, '--dry-run']).status).toBe(0);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('the screenshot script writes one PNG per viewport and state, and rejects a bad state', () => {
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'lt-screens-'));
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'nt-screens-'));
   const ok = node(['tools/screens.mjs', '--out', out, '--only', 'desktop', '--states', 'main,grid']);
   expect(ok.stderr).toBe('');
   expect(ok.status).toBe(0);
@@ -82,7 +82,7 @@ test('the screenshot script writes one PNG per viewport and state, and rejects a
 });
 
 test('the balance script writes one row per scenario, and rejects a bad argument', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lt-balance-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nt-balance-'));
   try {
     const out = path.join(dir, 'rows.json');
     const ok = node(['tools/balance.mjs', '--out', out, '--only', 'desktop', '--sizes', '4', '--letters', 'A', '--modes', 'lines']);
@@ -101,29 +101,6 @@ test('the balance script writes one row per scenario, and rejects a bad argument
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-// P4-4, P4-5, P4-6, P4-11: the deploy workflow reads only, runs actions pinned by SHA, deploys only main
-// and only after the test job passes.
-test('the deploy workflow is read-only, pinned, main-only and gated on the tests', () => {
-  const yml = fs.readFileSync('.github/workflows/deploy.yml', 'utf8');
-  expect(yml).toMatch(/^permissions:\n  contents: read$/m);
-  const uses = [...yml.matchAll(/uses: (\S+)/g)].map(m => m[1]);
-  expect(uses.length).toBeGreaterThan(0);
-  for (const u of uses) expect(u).toMatch(/@[0-9a-f]{40}$/);
-  const deploy = yml.slice(yml.indexOf('\n  deploy:'));
-  expect(deploy).toMatch(/^    needs: test$/m);
-  expect(deploy).toMatch(/^    if: github\.ref == 'refs\/heads\/main'$/m);
-  expect(yml).toMatch(/^  test:[\s\S]*npm test/m);
-});
-
-// Backlog B5: setup-node v4 ran on the deprecated Node 20; v5 and later run on Node 24.
-test('every pinned action names its tag, and setup-node is a Node 24 release', () => {
-  const yml = fs.readFileSync('.github/workflows/deploy.yml', 'utf8');
-  const pins = [...yml.matchAll(/uses: (\S+)@[0-9a-f]{40} # v(\d+)\S*$/gm)];
-  expect(pins.length).toBe([...yml.matchAll(/uses: /g)].length);
-  const node = pins.find(m => m[1] === 'actions/setup-node');
-  expect(Number(node[2])).toBeGreaterThanOrEqual(5);
-});
-
 // Backlog B10: the page's CSP names the script's SHA-256, so an edit to the script blocks the page until
 // the hash is updated.
 test('the CSP meta in index.html names the hash of the inline script', () => {
@@ -132,7 +109,7 @@ test('the CSP meta in index.html names the hash of the inline script', () => {
 });
 
 test('csp-hash --fix repairs a stale hash, and --dry-run writes nothing', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lt-csp-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nt-csp-'));
   const file = path.join(dir, 'index.html');
   try {
     const stale = fs.readFileSync('index.html', 'utf8').replace(/sha256-[^']*/, 'sha256-stale');

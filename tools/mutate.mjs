@@ -15,7 +15,7 @@ const dryRun = args.includes('--dry-run');
 if (!work) { console.error('Give --work <scratch dir> (outside this repo).'); process.exit(2); }
 // The work folder is emptied before each run, so it must not hold the repo, sit inside it, or be a
 // folder this script did not make (it leaves MARKER there). Windows paths compare in any case.
-const MARKER = '.lt-mutate-work';
+const MARKER = '.nt-mutate-work';
 const fold = p => (process.platform === 'win32' ? p.toLowerCase() : p).replace(/[\\/]+$/, '') + path.sep;
 if (fold(work).startsWith(fold(repo)) || fold(repo).startsWith(fold(work))) {
   console.error('--work must be outside the repo.'); process.exit(2);
