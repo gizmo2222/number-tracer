@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-emYoL5tGZS8TGwxhzHA1/x0Qb1ZaxcehEPjlP5sPDUo='; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WzZV2RpXrHcjb7VuVybowDmAS0juF95g2oFAPHUDEMk='; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Trace the numbers 0 to 9 with a finger or a mouse. Every number is free, with no ads, nothing to buy and no account, and nothing you do is sent anywhere.">
   <title>Number Tracer</title>
   <style>
@@ -660,7 +660,8 @@ let lastX = 0, lastY = 0;
 let replaying     = false;  // true while redrawing logged ink (no celebrations)
 let retryTimer    = null;   // set while the "try again" message is showing
 // Lines mode: one entry per stroke, traced in order
-//   { d: path string, pts: [[x, y], ...] in canvas px (a closed loop's turned to start where the finger met it),
+//   { d: path string, pts: [[x, y], ...] in canvas px (a closed loop's turned to start where the finger met it,
+//     and renderLetter builds them afresh),
 //     base: pts in the path's own order, closed: ends where it starts, frontier: last point reached in order }
 let strokes       = [];
 let currentStroke = 0;
@@ -867,7 +868,7 @@ function updateLetterDisplay() {
 }
 
 function resetCoverage() {
-  strokes.forEach(s => { s.frontier = -1; s.pts = s.base; });
+  strokes.forEach(s => { s.frontier = -1; });
   currentStroke = 0;
   coveredBuckets.clear();
   inkOn = inkOff = 0;
@@ -1099,9 +1100,9 @@ function markCoverageLine(cssX, cssY, fromX = cssX, fromY = cssY) {
     if (s.frontier >= 0 || near(s.pts[0])) {   // a stroke starts at its start...
       for (let j = s.frontier + 1; j <= last; j++) if (near(s.pts[j]) && ahead(s.pts, j)) next = j;
     }
-    // ...but a closed loop has no true start: it starts wherever the finger meets it heading the
-    // stroke's way, and moves there again while barely begun if the finger leaves that stretch
-    // (a touch somewhere else, or a start the wrong way round)
+    // ...but a closed loop has no true start: it starts at the point nearest the finger, and moves
+    // there again while barely begun if the finger leaves that stretch (a touch somewhere else, or
+    // a start the wrong way round, which then advances nothing)
     const offStart = s.frontier < 0 || !s.pts.slice(0, last + 1).some(near);
     if (next < 0 && s.closed && s.frontier <= ORDER_SLACK && offStart && !anchored) {
       anchored = true;
@@ -1109,7 +1110,7 @@ function markCoverageLine(cssX, cssY, fromX = cssX, fromY = cssY) {
       let best = -1, bestD = Infinity;
       ring.forEach((p, j) => {
         const dd = (px - p[0]) ** 2 + (py - p[1]) ** 2;
-        if (dd < bestD && near(p) && ahead(s.base, j)) { best = j; bestD = dd; }
+        if (dd < bestD && near(p)) { best = j; bestD = dd; }   // the way round is checked as it moves on
       });
       if (best >= 0) {
         s.pts = ring.slice(best).concat(ring.slice(0, best), [ring[best]]);

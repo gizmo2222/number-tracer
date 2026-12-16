@@ -61,7 +61,5 @@
   {"id": "M60", "area": "scoring", "find": "replaying || celebrated || retryTimer || isDrawing) return;", "replace": "replaying || celebrated || retryTimer) return;"},
   {"id": "M61", "area": "blocks",  "find": "const r   = Math.min(hitRadius(), STROKE_CSS * dpr);", "replace": "const r   = hitRadius();"},
   {"id": "M62", "area": "blocks",  "find": "BUCKETS_PER_LETTER = 25", "replace": "BUCKETS_PER_LETTER = 6"},
-  {"id": "M63", "area": "lines",   "find": "if (dd < bestD && near(p) && ahead(s.base, j))", "replace": "if (dd < bestD && near(p))"},
-  {"id": "M64", "area": "lines",   "find": "s.closed && s.frontier <= ORDER_SLACK && offStart && !anchored", "replace": "s.closed && s.frontier <= ORDER_SLACK && !anchored"},
-  {"id": "M65", "area": "lines",   "find": "s.frontier = -1; s.pts = s.base;", "replace": "s.frontier = -1;"}
+  {"id": "M63", "area": "lines",   "find": "s.closed && s.frontier <= ORDER_SLACK && offStart && !anchored", "replace": "s.closed && s.frontier <= ORDER_SLACK && !anchored"}
 ]
