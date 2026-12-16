@@ -14,43 +14,29 @@ const inkPixels = page => page.evaluate(() => {
   return n;
 });
 
-test.describe('letter arrows', () => {
-  test('previous wraps from A to Z and next wraps back, saving the letter', async ({ page }) => {
+test.describe('number arrows', () => {
+  test('previous wraps from 0 to 9 and next wraps back, saving the number', async ({ page }) => {
     await loadApp(page);
-    await page.getByRole('button', { name: 'Previous letter' }).click();
-    expect((await state(page)).letter).toBe('Z');
-    expect((await saved(page)).letter).toBe(25);
-    await expect(page.locator('#letter-display')).toHaveText('Z');
-    await page.getByRole('button', { name: 'Next letter' }).click();
-    expect((await state(page)).letter).toBe('A');
-    expect((await saved(page)).letter).toBe(0);
-    await page.getByRole('button', { name: 'Next letter' }).click();
-    expect((await state(page)).letter).toBe('B');
+    await page.getByRole('button', { name: 'Previous number' }).click();
+    expect((await state(page)).letter).toBe('9');
+    expect((await saved(page)).digit).toBe(9);
+    await expect(page.locator('#letter-display')).toHaveText('9');
+    await page.getByRole('button', { name: 'Next number' }).click();
+    expect((await state(page)).letter).toBe('0');
+    expect((await saved(page)).digit).toBe(0);
+    await page.getByRole('button', { name: 'Next number' }).click();
+    expect((await state(page)).letter).toBe('1');
   });
 
-  test('moving to another letter drops the ink and the star', async ({ page }) => {
+  test('moving to another number drops the ink and the star', async ({ page }) => {
     await loadApp(page);
     await traceLetter(page);
     expect((await state(page)).celebrated).toBe(true);
-    await page.getByRole('button', { name: 'Next letter' }).click();
+    await page.getByRole('button', { name: 'Next number' }).click();
     const s = await state(page);
-    expect(s).toMatchObject({ letter: 'B', inkLog: 0, celebrated: false, currentStroke: 0, coverage: 0 });
+    expect(s).toMatchObject({ letter: '1', inkLog: 0, celebrated: false, currentStroke: 0, coverage: 0 });
     expect(await inkPixels(page)).toBe(0);
   });
-});
-
-test('the case button switches to small letters and back (by way of numbers), and is saved', async ({ page }) => {
-  await loadApp(page);
-  const btn = page.locator('#case-btn');
-  await expect(btn).toHaveText('Aa');
-  await btn.click();
-  await expect(btn).toHaveText('aA');
-  expect((await state(page)).letter).toBe('a');
-  expect((await saved(page)).upper).toBe(false);
-  await btn.click();   // numbers (tests/digits.spec.mjs)
-  await btn.click();
-  expect((await state(page)).letter).toBe('A');
-  expect((await saved(page)).upper).toBe(true);
 });
 
 test('the mode button switches to Blocks and back, and is saved', async ({ page }) => {
@@ -74,8 +60,8 @@ test('size buttons stop at the ends and keep the ink', async ({ page }) => {
   await loadApp(page);
   await drawFirstStroke(page);
   const before = await state(page);
-  const bigger = page.getByRole('button', { name: 'Bigger letter' });
-  const smaller = page.getByRole('button', { name: 'Smaller letter' });
+  const bigger = page.getByRole('button', { name: 'Bigger number' });
+  const smaller = page.getByRole('button', { name: 'Smaller number' });
 
   await bigger.click();
   await bigger.click();
@@ -97,7 +83,7 @@ test('size buttons stop at the ends and keep the ink', async ({ page }) => {
   expect((await state(page)).sizeStepIndex).toBe(0);
 });
 
-test('Clear wipes the ink and lets the letter be earned again', async ({ page }) => {
+test('Clear wipes the ink and lets the number be earned again', async ({ page }) => {
   await loadApp(page);
   await traceLetter(page);
   expect((await state(page)).totalStars).toBe(1);
@@ -109,27 +95,20 @@ test('Clear wipes the ink and lets the letter be earned again', async ({ page })
   expect((await state(page)).totalStars).toBe(2);
 });
 
-test.describe('letter picker', () => {
-  test('opens from the letter, marks the current one, and picks a letter', async ({ page }) => {
-    await loadApp(page, { letter: 3 });
+test.describe('number picker', () => {
+  test('opens from the number, marks the current one, and picks a number', async ({ page }) => {
+    await loadApp(page, { digit: 3 });
     const overlay = page.locator('#grid-overlay');
     await page.locator('#letter-display').click();
     await expect(overlay).toHaveClass(/open/);
     const btns = page.locator('.letter-pick-btn');
-    await expect(btns).toHaveCount(26);
+    await expect(btns).toHaveCount(10);
     await expect(btns.nth(3)).toHaveClass(/active/);
     await expect(page.locator('.letter-pick-btn.active')).toHaveCount(1);
-    await btns.nth(10).click();
+    await btns.nth(7).click();
     await expect(overlay).not.toHaveClass(/open/);
-    expect((await state(page)).letter).toBe('K');
-    expect((await saved(page)).letter).toBe(10);
-  });
-
-  test('shows small letters in small-letter mode', async ({ page }) => {
-    await loadApp(page, { upper: false });
-    await page.locator('#letter-display').click();
-    await expect(page.locator('.letter-pick-btn').first()).toHaveText('a');
-    await expect(page.locator('.letter-pick-btn').last()).toHaveText('z');
+    expect((await state(page)).letter).toBe('7');
+    expect((await saved(page)).digit).toBe(7);
   });
 
   test('Enter and Space open it from the keyboard; other keys do not', async ({ page }) => {
@@ -155,7 +134,7 @@ test.describe('letter picker', () => {
     await expect(overlay).toHaveClass(/open/);
     await page.mouse.click(3, 3);
     await expect(overlay).not.toHaveClass(/open/);
-    expect((await state(page)).letter).toBe('A');
+    expect((await state(page)).letter).toBe('0');
   });
 });
 
@@ -210,28 +189,28 @@ test.describe('themes', () => {
 
 test.describe('saved settings', () => {
   test('valid saved settings are all restored', async ({ page }) => {
-    await loadApp(page, { theme: 'Candy', upper: false, lineMode: false, size: 6, stars: 7, letter: 25 });
+    await loadApp(page, { theme: 'Candy', lineMode: false, size: 6, stars: 7, digit: 9 });
     const s = await state(page);
-    expect(s).toMatchObject({ letter: 'z', isLineMode: false, sizeStepIndex: 6, totalStars: 7, isUppercase: false });
+    expect(s).toMatchObject({ letter: '9', isLineMode: false, sizeStepIndex: 6, totalStars: 7 });
     expect(await page.evaluate(() => activeThemeName)).toBe('Candy');
     // Stars show as a row of up to five; the label gives the full count
     await expect(page.locator('#stars-display')).toHaveText('⭐⭐');
     await expect(page.locator('#stars-display')).toHaveAttribute('aria-label', '7 stars');
     await expect(page.locator('#mode-btn')).toHaveText('Blocks');
-    await expect(page.getByRole('button', { name: 'Bigger letter' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Bigger number' })).toBeDisabled();
   });
 
   test('out-of-range and wrong-type values fall back to the defaults', async ({ page }) => {
-    await loadApp(page, { theme: 'Nope', upper: 'no', lineMode: 0, size: 7, stars: -1, letter: 26 });
+    await loadApp(page, { theme: 'Nope', lineMode: 0, size: 7, stars: -1, digit: 10 });
     const s = await state(page);
-    expect(s).toMatchObject({ letter: 'A', isLineMode: true, sizeStepIndex: 4, totalStars: 0, isUppercase: true });
+    expect(s).toMatchObject({ letter: '0', isLineMode: true, sizeStepIndex: 4, totalStars: 0 });
     expect(await page.evaluate(() => activeThemeName)).toBe('Night');
   });
 
   test('fractional numbers are ignored', async ({ page }) => {
-    await loadApp(page, { size: 2.5, stars: 1.5, letter: 3.2 });
+    await loadApp(page, { size: 2.5, stars: 1.5, digit: 3.2 });
     const s = await state(page);
-    expect(s).toMatchObject({ letter: 'A', sizeStepIndex: 4, totalStars: 0 });
+    expect(s).toMatchObject({ letter: '0', sizeStepIndex: 4, totalStars: 0 });
   });
 
   test('a full row of five stars shows five, not none', async ({ page }) => {
@@ -241,8 +220,8 @@ test.describe('saved settings', () => {
   });
 
   test('the lowest valid values are accepted', async ({ page }) => {
-    await loadApp(page, { size: 0, stars: 0, letter: 0, upper: true, lineMode: true });
-    expect(await state(page)).toMatchObject({ letter: 'A', sizeStepIndex: 0, totalStars: 0 });
+    await loadApp(page, { size: 0, stars: 0, digit: 0, lineMode: true });
+    expect(await state(page)).toMatchObject({ letter: '0', sizeStepIndex: 0, totalStars: 0 });
     await expect(page.locator('#stars-display')).toHaveAttribute('aria-label', '0 stars');
   });
 
@@ -250,7 +229,7 @@ test.describe('saved settings', () => {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await loadApp(page, '{not json');
-    expect((await state(page)).letter).toBe('A');
+    expect((await state(page)).letter).toBe('0');
     await traceLetter(page);
     expect((await state(page)).celebrated).toBe(true);
     expect(errors).toEqual([]);
@@ -280,8 +259,8 @@ test.describe('saved settings', () => {
     await loadApp(page);
     await traceLetter(page);
     expect((await state(page)).totalStars).toBe(1);
-    await page.getByRole('button', { name: 'Next letter' }).click();
-    expect((await state(page)).letter).toBe('B');
+    await page.getByRole('button', { name: 'Next number' }).click();
+    expect((await state(page)).letter).toBe('1');
     expect(errors).toEqual([]);
   });
 });

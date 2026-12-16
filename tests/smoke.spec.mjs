@@ -6,8 +6,8 @@ test('loads with defaults and no console errors', async ({ page }) => {
   page.on('pageerror', e => errors.push(e.message));
   await loadApp(page);
   const s = await state(page);
-  expect(s.letter).toBe('A');
-  expect(s.strokeCount).toBe(3);
+  expect(s.letter).toBe('0');
+  expect(s.strokeCount).toBe(1);
   expect(errors).toEqual([]);
 });
 
@@ -16,7 +16,7 @@ test('no CSP violation on load or from the buttons, no on* attributes, and inlin
   const msgs = [];
   page.on('console', m => msgs.push(m.text()));
   await loadApp(page);
-  for (const id of ['case-btn', 'case-btn', 'next-btn', 'prev-btn', 'size-up-btn', 'size-down-btn', 'mode-btn', 'mode-btn', 'clear-btn']) {
+  for (const id of ['next-btn', 'prev-btn', 'size-up-btn', 'size-down-btn', 'mode-btn', 'mode-btn', 'clear-btn']) {
     await page.click('#' + id);
   }
   await page.click('#letter-display');
@@ -39,16 +39,16 @@ test('no CSP violation on load or from the buttons, no on* attributes, and inlin
   expect(await page.evaluate(() => window.__injected)).toBeUndefined();
 });
 
-test('tracing A in order earns a star', async ({ page }) => {
-  await loadApp(page);
+test('tracing 4 in order earns a star', async ({ page }) => {
+  await loadApp(page, { digit: 4 });
   await traceLetter(page);
   const s = await state(page);
   expect(s.celebrated).toBe(true);
   expect(s.totalStars).toBe(1);
 });
 
-test('tracing A backwards does not advance', async ({ page }) => {
-  await loadApp(page);
+test('tracing 7 backwards does not advance', async ({ page }) => {
+  await loadApp(page, { digit: 7 });
   await traceLetter(page, { reverse: true });
   const s = await state(page);
   expect(s.currentStroke).toBe(0);
@@ -56,8 +56,8 @@ test('tracing A backwards does not advance', async ({ page }) => {
 });
 
 test('stars are saved across a reload', async ({ page }) => {
-  await loadApp(page, { stars: 4, letter: 2, upper: false });
+  await loadApp(page, { stars: 4, digit: 2 });
   const s = await state(page);
   expect(s.totalStars).toBe(4);
-  expect(s.letter).toBe('c');
+  expect(s.letter).toBe('2');
 });
