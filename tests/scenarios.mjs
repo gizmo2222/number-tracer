@@ -1,7 +1,7 @@
 // Balance scenarios, shared by tools/balance.mjs (the full run) and tests/balance.spec.mjs (the guards).
 //
 // simulateLetter runs in the page: it drives the app's own startDraw / contDraw / endDraw with good,
-// wobbly, shifted, reversed, short, dot-tapping and scribbled traces of one letter at the current size
+// wobbly, shifted, reversed, short, dot-tapping and scribbled traces of one number at the current size
 // and mode, and returns one row per scenario. RULES are what every run must keep.
 
 // Runs in the page. only: scenario names to run (all when missing).
@@ -12,17 +12,11 @@ export function simulateLetter({ letter, lines, seed, only }) {
     t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   isLineMode = lines;
-  // A digit picks the numbers set, a letter its case
-  isDigits = /[0-9]/.test(letter);
-  if (isDigits) digitIndex = +letter;
-  else {
-    isUppercase = letter === letter.toUpperCase();
-    letterIndex = ALPHABET.indexOf(letter.toUpperCase());
-  }
+  digitIndex = +letter;
   renderLetter();
   const W = guideCanvas.width / dpr, H = guideCanvas.height / dpr;
 
-  // A clean slate without rebuilding the letter (Blocks rebuild is slow at high density)
+  // A clean slate without rebuilding the number (Blocks rebuild is slow at high density)
   const fresh = () => {
     inkLog = []; celebrated = false; cancelRetry(); resetCoverage();
     drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);

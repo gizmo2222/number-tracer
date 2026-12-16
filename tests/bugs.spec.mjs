@@ -17,16 +17,25 @@ const touch = (page, type, changed, touches) => page.evaluate(([type, changed, t
 }, [type, changed, touches]);
 
 test('P2-1: rescaling kept ink never awards a star by itself', async ({ page }) => {
-  // Blocks mode: the brush is fixed in CSS px, so shrinking the letter makes the same ink cover more
+  // Blocks mode: the brush is fixed in CSS px, so shrinking the number makes the same ink cover more
   // of it. (In Lines mode the reach and the samples scale together, so a rescale cannot finish it.)
-  await loadApp(page);
-  const all = await strokePoints(page);
-  await page.locator('#mode-btn').click();
-  await mouseStroke(page, densify(all[0]));
-  await mouseStroke(page, densify(all[1]));
-  // Crossbar runs x 22 -> 78; stopping at 60 leaves about 0.60 covered, short of the 0.8 needed,
-  // and four steps smaller the kept ink covers about 0.84
-  await strokeInLetterSpace(page, [22, 62], [60, 62]);
+  await loadApp(page, { digit: 0, lineMode: false });
+  // Colour the solid 0 in row by row, 70 px apart: far enough apart to leave it under the 0.8 needed,
+  // and a few steps smaller the kept ink covers it
+  const rows = await page.evaluate(gap => {
+    const r = drawCanvas.getBoundingClientRect(), out = [];
+    for (let cy = 0; cy < mapHeight / dpr; cy += gap) {
+      const y = Math.round(cy * dpr);
+      for (let x = 0; x < mapWidth;) {
+        while (x < mapWidth && !solidAt(x, y)) x++;
+        const a = x;
+        while (x < mapWidth && solidAt(x, y)) x++;
+        if (x > a) out.push([[r.left + a / dpr, r.top + cy], [r.left + (x - 1) / dpr, r.top + cy]]);
+      }
+    }
+    return out;
+  }, 70);
+  for (const row of rows) await mouseStroke(page, densify(row, 12));
   expect(await page.evaluate(() => isLineMode)).toBe(false);
   expect(await page.evaluate(() => isComplete())).toBe(false);
   for (let i = 0; i < 4; i++) await page.evaluate(() => adjustSize(-1));
@@ -77,8 +86,8 @@ test('P2-4: a tap in the middle of a stroke does not start it', async ({ page })
 
 test.describe('large screen', () => {
   test.use({ viewport: { width: 2560, height: 1440 } });
-  test('P2-5: ink right on the line counts as on the letter', async ({ page }) => {
-    await loadApp(page, { upper: false, letter: 11, size: 6 });
+  test('P2-5: ink right on the line counts as on the number', async ({ page }) => {
+    await loadApp(page, { digit: 5, size: 6 });
     await traceLetter(page);
     const s = await state(page);
     expect(s.accuracy).toBeGreaterThan(0.95);
@@ -100,11 +109,11 @@ test.describe('phone', () => {
       return [b.left + p.x, b.top + p.y];
     });
     const [ex, ey] = pts[pts.length - 1];
-    expect(Math.hypot(r[0] - ex, r[1] - ey)).toBeLessThan(1);
+    expect(Math.hypot(r[0] - ex, r[1] - ey)).toBeLessThan(1.5);   // mouse events carry whole px
   });
 
-  test('P2-6: one Blocks tap on I does not colour the whole letter', async ({ page }) => {
-    await loadApp(page, { lineMode: false, letter: 8 });
+  test('P2-6: one Blocks tap on 1 does not colour the whole number', async ({ page }) => {
+    await loadApp(page, { lineMode: false, digit: 1 });
     const c = await page.evaluate(() => {
       const r = drawCanvas.getBoundingClientRect();
       const { tx, ty, m } = blockGeom;
@@ -117,35 +126,32 @@ test.describe('phone', () => {
   });
 });
 
-test('P2-7: the Blocks start dot sits on the letter', async ({ page }) => {
+test('P2-7: the Blocks start dot sits on the number', async ({ page }) => {
   await loadApp(page, { lineMode: false });
   const misses = await page.evaluate(() => {
     const out = [];
-    for (const [upper, letters] of [[true, 'ACGJOQS'], [false, 'dt']]) {
-      if (isUppercase !== upper) toggleCase();
-      for (const ch of letters) {
-        pickLetter(ALPHABET.indexOf(ch.toUpperCase()));
-        const r = drawCanvas.getBoundingClientRect();
-        const d = document.querySelector('#start-hint .start-pulse').getBoundingClientRect();
-        const px = Math.round((d.left + d.width / 2 - r.left) * dpr);
-        const py = Math.round((d.top + d.height / 2 - r.top) * dpr);
-        if (pixelData.data[(py * mapWidth + px) * 4 + 3] <= 60) out.push(getLetter());
-      }
+    for (let d = 0; d <= 9; d++) {
+      pickLetter(d);
+      const r = drawCanvas.getBoundingClientRect();
+      const dot = document.querySelector('#start-hint .start-pulse').getBoundingClientRect();
+      const px = Math.round((dot.left + dot.width / 2 - r.left) * dpr);
+      const py = Math.round((dot.top + dot.height / 2 - r.top) * dpr);
+      if (pixelData.data[(py * mapWidth + px) * 4 + 3] <= 60) out.push(getLetter());
     }
     return out;
   });
   expect(misses).toEqual([]);
 });
 
-test('P2-8: the middle leg of m is part of the letter', async ({ page }) => {
-  await loadApp(page, { upper: false, letter: 12 });
-  await strokeInLetterSpace(page, [58, 58], [58, 82]);
+test('P2-8: the right line of 4 is part of the number', async ({ page }) => {
+  await loadApp(page, { digit: 4 });
+  await strokeInLetterSpace(page, [66, 40], [66, 80]);
   expect((await state(page)).accuracy).toBeGreaterThan(0.9);
 });
 
-test('P2-9: the right side of a is part of the letter', async ({ page }) => {
-  await loadApp(page, { upper: false, letter: 0 });
-  await strokeInLetterSpace(page, [78, 37], [78, 50]);
+test('P2-9: the right side of 9 is part of the number', async ({ page }) => {
+  await loadApp(page, { digit: 9 });
+  await strokeInLetterSpace(page, [80, 60], [80, 85]);
   expect((await state(page)).accuracy).toBeGreaterThan(0.9);
 });
 
@@ -217,34 +223,31 @@ test('P2-13: an old celebration timer does not hide a later message or confetti'
 });
 
 // Guards for the fixes above: normal play still earns stars
-test('every letter, both cases, traced in order earns a star', async ({ page }) => {
+test('every number, traced in order earns a star', async ({ page }) => {
   await loadApp(page);
   // Same scoring path as the mouse, driven in the page for speed
   const missed = await page.evaluate(() => {
     const out = [];
-    for (const upper of [true, false]) {
-      for (let i = 0; i < 26; i++) {
-        if (isUppercase !== upper) toggleCase();
-        pickLetter(i);
-        for (const s of strokes.map(s => s.pts.map(([x, y]) => [x / dpr, y / dpr]))) {
-          startDraw({ x: s[0][0], y: s[0][1] });
-          for (let k = 1; k < s.length; k++) {
-            const [ax, ay] = s[k - 1], [bx, by] = s[k];
-            const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 6));
-            for (let j = 1; j <= n; j++) contDraw({ x: ax + (bx - ax) * j / n, y: ay + (by - ay) * j / n });
-          }
-          endDraw();
+    for (let i = 0; i < 10; i++) {
+      pickLetter(i);
+      for (const s of strokes.map(s => s.pts.map(([x, y]) => [x / dpr, y / dpr]))) {
+        startDraw({ x: s[0][0], y: s[0][1] });
+        for (let k = 1; k < s.length; k++) {
+          const [ax, ay] = s[k - 1], [bx, by] = s[k];
+          const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 6));
+          for (let j = 1; j <= n; j++) contDraw({ x: ax + (bx - ax) * j / n, y: ay + (by - ay) * j / n });
         }
-        if (!celebrated) out.push(getLetter());
+        endDraw();
       }
+      if (!celebrated) out.push(getLetter());
     }
     return out;
   });
   expect(missed).toEqual([]);
 });
 
-test('colouring in a Blocks letter earns a star', async ({ page }) => {
-  await loadApp(page, { lineMode: false, letter: 14 });
+test('colouring in a Blocks number earns a star', async ({ page }) => {
+  await loadApp(page, { lineMode: false, digit: 0 });
   const rows = await page.evaluate(() => {
     const r = drawCanvas.getBoundingClientRect();
     const { tx, ty, m } = blockGeom;
