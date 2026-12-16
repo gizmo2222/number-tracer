@@ -66,16 +66,16 @@ test.describe('with a fake clock', () => {
     expect(await state(page)).toMatchObject({ celebrated: true, totalStars: 1 });
   });
 
-  test('changing letter during the try-again message cancels it', async ({ page }) => {
+  test('changing number during the try-again message cancels it', async ({ page }) => {
     await loadPaused(page);
     await scribbleOffLetter(page, 40);
     await traceLetter(page);
     expect((await state(page)).retrying).toBe(true);
-    await page.getByRole('button', { name: 'Next letter' }).click();
+    await page.getByRole('button', { name: 'Next number' }).click();
     expect((await state(page)).retrying).toBe(false);
     await expect(overlay(page)).not.toHaveClass(/active/);
     await page.clock.runFor(2000);
-    expect(await state(page)).toMatchObject({ letter: 'B', retrying: false });
+    expect(await state(page)).toMatchObject({ letter: '1', retrying: false });
   });
 
   test('the Blocks start dot fades after three seconds; the Lines one stays', async ({ page }) => {
@@ -92,45 +92,42 @@ test.describe('with a fake clock', () => {
   });
 });
 
-test('a letter earns only one star however often it is traced', async ({ page }) => {
+test('a number earns only one star however often it is traced', async ({ page }) => {
   await loadApp(page);
   await traceLetter(page);
   await traceLetter(page);
   expect((await state(page)).totalStars).toBe(1);
 });
 
-test('the start dot numbers each stroke and goes when the letter is done', async ({ page }) => {
-  await loadApp(page);
+test('the start dot numbers each stroke and goes when the number is done', async ({ page }) => {
+  await loadApp(page, { digit: 4 });
   const dot = page.locator('.start-pulse');
   await expect(dot).toHaveText('1');
   const pts = await strokePoints(page);
   await mouseStroke(page, densify(pts[0]));
   await expect(dot).toHaveText('2');
   await mouseStroke(page, densify(pts[1]));
-  await expect(dot).toHaveText('3');
-  await mouseStroke(page, densify(pts[2]));
   await expect(dot).toHaveCount(0);
 });
 
-test('a one-stroke letter has an unnumbered start dot', async ({ page }) => {
-  await loadApp(page, { letter: 14 });   // O
+test('a one-stroke number has an unnumbered start dot', async ({ page }) => {
+  await loadApp(page, { digit: 7 });
   expect((await state(page)).strokeCount).toBe(1);
   await expect(page.locator('.start-pulse')).toHaveCount(1);
   await expect(page.locator('.start-pulse')).toHaveText('');
 });
 
 test('strokes out of order do not count', async ({ page }) => {
-  await loadApp(page);
+  await loadApp(page, { digit: 4 });
   const pts = await strokePoints(page);
   await mouseStroke(page, densify(pts[1]));
-  await mouseStroke(page, densify(pts[2]));
   const s = await state(page);
   expect(s.currentStroke).toBe(0);
   expect(s.celebrated).toBe(false);
 });
 
 test('the progress bar follows the strokes done in Lines mode', async ({ page }) => {
-  await loadApp(page);
+  await loadApp(page, { digit: 4 });
   const width = () => page.evaluate(() => parseFloat(document.getElementById('progress-bar').style.width));
   expect(await width()).toBe(0);
   const pts = await strokePoints(page);
@@ -231,7 +228,7 @@ test.describe('thresholds', () => {
   });
 
   test('Lines coverage counts finished strokes whole and the current one to its frontier', async ({ page }) => {
-    await loadApp(page);
+    await loadApp(page, { digit: 4 });
     const r = await page.evaluate(() => {
       currentStroke = 1;
       strokes[1].frontier = 4;
