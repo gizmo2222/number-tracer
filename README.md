@@ -2,7 +2,9 @@
 
 A number-tracing app for young children: the digits 0 to 9. One HTML file, no build step, no server code. Works with a finger on a phone or tablet, or with a mouse.
 
-It is a sibling of [letter-tracer](../letter-tracer) and runs on the same engine (stroke detection, the two modes, scoring, themes), with the letters, the case button and word mode taken out. It is not deployed anywhere yet.
+It is a sibling of [letter-tracer](../letter-tracer) and runs on the same engine (stroke detection, the two modes, scoring, themes), with the letters, the case button and word mode taken out.
+
+Live at **[metacrystal.com/number-tracer.html](https://metacrystal.com/number-tracer.html)**.
 
 Every number is free. No ads, nothing to buy, no account, and nothing you do is sent anywhere: settings are kept in the browser's localStorage on the device, and the page's Content-Security-Policy blocks every connection. The number picker says so in one line.
 
@@ -98,4 +100,4 @@ npm test
 
 ## Deploy
 
-None yet. See `docs/BACKLOG.md`.
+`.github/workflows/deploy.yml` uploads `index.html` to `metacrystal.com/number-tracer.html` over SFTP on every push to `main`, or from **Run workflow** on the Actions tab (from `main` only). The upload waits for a `test` job that runs `npm test`, so a failing suite stops the deploy. It uses the `SFTP_USER` and `SFTP_PASSWORD` repo secrets (the same login as letter-tracer, set on this repo separately), and the server's SSH host keys are pinned in `.github/known_hosts`, copied from letter-tracer.

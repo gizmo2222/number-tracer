@@ -8,7 +8,7 @@ It is a sibling of `F:\dev\letter-tracer` and runs on a copy of that app's engin
 Blocks modes, scoring, themes, CSP) with the letters, case button, word mode and stroke-order note taken out.
 letter-tracer is read-only from here: never edit, commit in or deploy that repo. The engine's names are kept
 (`renderLetter`, `getLetter`, `letterTransform`, `.letter-pick-btn`): "letter" in the code means the number
-on screen, so a fix can be carried between the two by name. Not deployed yet (`docs/BACKLOG.md`).
+on screen, so a fix can be carried between the two by name. Live at metacrystal.com/number-tracer.html.
 
 ## Run
 
@@ -57,6 +57,13 @@ after any edit to the script run `node tools/csp-hash.mjs --fix` (a test fails o
 
 For look and feel, still check by hand in the browser: both modes, a resize, and a reload (settings are kept
 in localStorage under `numbertracer:v1`).
+
+## Deploy
+
+`.github/workflows/deploy.yml` uploads `index.html` over SFTP to `metacrystal.com/number-tracer.html`
+**on every push to `main`**, once its `test` job (`npm test`) passes; a manual run deploys only from `main`. So a
+push to `main` is a deploy: it needs Nick's OK. Work on branches; never push `main` without asking. The
+metacrystal.com Projects and Steven pages link to it (repo `F:\dev\metacrystal-site`).
 
 ## How the code fits together
 

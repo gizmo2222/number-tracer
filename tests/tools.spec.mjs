@@ -102,6 +102,29 @@ test('the balance script writes one row per scenario, and rejects a bad argument
 });
 
 // Backlog B10: the page's CSP names the script's SHA-256, so an edit to the script blocks the page until
+// P4-4, P4-5, P4-6, P4-11: the deploy workflow reads only, runs actions pinned by SHA, deploys only main
+// and only after the test job passes.
+test('the deploy workflow is read-only, pinned, main-only and gated on the tests', () => {
+  const yml = fs.readFileSync('.github/workflows/deploy.yml', 'utf8');
+  expect(yml).toMatch(/^permissions:\n  contents: read$/m);
+  const uses = [...yml.matchAll(/uses: (\S+)/g)].map(m => m[1]);
+  expect(uses.length).toBeGreaterThan(0);
+  for (const u of uses) expect(u).toMatch(/@[0-9a-f]{40}$/);
+  const deploy = yml.slice(yml.indexOf('\n  deploy:'));
+  expect(deploy).toMatch(/^    needs: test$/m);
+  expect(deploy).toMatch(/^    if: github\.ref == 'refs\/heads\/main'$/m);
+  expect(yml).toMatch(/^  test:[\s\S]*npm test/m);
+});
+
+// setup-node v4 ran on the deprecated Node 20; v5 and later run on Node 24.
+test('every pinned action names its tag, and setup-node is a Node 24 release', () => {
+  const yml = fs.readFileSync('.github/workflows/deploy.yml', 'utf8');
+  const pins = [...yml.matchAll(/uses: (\S+)@[0-9a-f]{40} # v(\d+)\S*$/gm)];
+  expect(pins.length).toBe([...yml.matchAll(/uses: /g)].length);
+  const node = pins.find(m => m[1] === 'actions/setup-node');
+  expect(Number(node[2])).toBeGreaterThanOrEqual(5);
+});
+
 // the hash is updated.
 test('the CSP meta in index.html names the hash of the inline script', () => {
   const r = node(['tools/csp-hash.mjs']);
