@@ -1,0 +1,100 @@
+# Number Tracer
+
+A number-tracing app for young children: the digits 0 to 9, with a finger on a phone or tablet, or a mouse.
+One file, `index.html`: CSS, markup and one classic `<script>`. No build step, no dependencies, no server code.
+How it plays, the tuning constants and the source for each digit's strokes are in `README.md`.
+
+It is a sibling of `F:\dev\letter-tracer` and runs on a copy of that app's engine (stroke detection, Lines and
+Blocks modes, scoring, themes, CSP) with the letters, case button, word mode and stroke-order note taken out.
+letter-tracer is read-only from here: never edit, commit in or deploy that repo. The engine's names are kept
+(`renderLetter`, `getLetter`, `letterTransform`, `.letter-pick-btn`): "letter" in the code means the number
+on screen, so a fix can be carried between the two by name. Not deployed yet (`docs/BACKLOG.md`).
+
+## Run
+
+Open `index.html` in a browser, or serve the folder:
+
+```powershell
+npx serve -l 5502 .
+```
+
+Then browse to http://localhost:5502. Check touch input with the browser's device emulation.
+
+## Test
+
+Playwright loads `index.html` from disk and drives it with mouse and synthetic touch events
+(`tests/*.spec.mjs`; shared helpers in `tests/helpers.mjs`, and new specs import `test` from
+`tests/fixtures.mjs`). `tests/digits.spec.mjs` traces each digit to a star in both modes and checks the
+counting ten frame. The first time, install the dependencies and the browser:
+
+```powershell
+npm ci
+```
+
+```powershell
+npx playwright install chromium
+```
+
+Then run the suite (`npm run test:quiet` prints less):
+
+```powershell
+npm test
+```
+
+Coverage of the script:
+
+```powershell
+npm run coverage
+```
+
+The tools (mutation check, balance run, screenshots) are in `tools/README.md`.
+
+Rules the tests hold you to: the README's tuning table is pinned to the constants (change both); each
+digit's stroke start points are pinned in `tests/digits.spec.mjs` (`STARTS`), so a change to `PATHS_DG`
+changes that table and the README's sources table together; a line a mutant targets keeps its `find` text in
+step (`tests/tools.spec.mjs` fails otherwise); the CSP meta in `index.html` names the script's SHA-256, so
+after any edit to the script run `node tools/csp-hash.mjs --fix` (a test fails otherwise).
+
+For look and feel, still check by hand in the browser: both modes, a resize, and a reload (settings are kept
+in localStorage under `numbertracer:v1`).
+
+## How the code fits together
+
+- Numbers live in a 0-100 square (`PATHS_DG`). Each `M` sub-path is one stroke, in writing order and
+  direction (Handwriting Without Tears numerals), so the path data is the stroke order.
+- Two stacked canvases: `guide-canvas` (the number, guide, start dot) and `draw-canvas` (the child's ink).
+- The child's ink is logged in the 0-100 square (`inkLog`) so resizes, rotation, size and theme changes
+  redraw it with `replayInk` instead of losing it.
+- The finger's reach, `hitRadius()`, is a share of the number's size (`DETECT_SHARE`, between `DETECT_MIN`
+  and `DETECT_RADIUS` CSS px).
+- Lines mode: `buildStrokes` samples points along each stroke; `markCoverageLine` advances the current
+  stroke only when traced from its start, in order and heading the stroke's way. Blocks mode:
+  `buildPixelMap` draws the number in the system font and splits it into `BUCKETS_PER_LETTER` buckets
+  across; `markCoverageBlock` marks the ones the brush touches.
+- `paintSegment` is the hub: it draws one segment, counts ink on / off, marks coverage and updates the
+  progress bar. The star is judged when the finger lifts (`endDraw`): complete with accuracy at least
+  `ACCURACY_MIN` calls `celebrate`, which also shows the ten frame (`showCount`); complete but below it
+  calls `tryAgain`.
+- Touch input follows one finger by identifier. Overlays (picker, themes) are dialogs that take focus and
+  close on Escape.
+
+## Areas
+
+Line ranges for every key symbol are in [docs/DOC-MAP.md](docs/DOC-MAP.md). Check them after editing with
+`& $HOME\.claude\tools\Test-DocMap.ps1 -Fix`.
+
+| Area | What | Doc-map rows |
+|---|---|---|
+| styles, markup | CSS and the HTML skeleton | `style`, `body` |
+| config, numbers, themes | Constants, number paths, colour themes | `DIGITS`, `PATHS_DG`, `THEMES`, `applyTheme` |
+| state, prefs, setup | Globals, localStorage, start-up and resize | `digitIndex`, `loadPrefs`, `init`, `resize` |
+| geometry, render | 0-100 square to canvas, redraws | `letterTransform`, `renderLetter`, `replayInk` |
+| lines mode | Stroke order and direction | `buildStrokes`, `drawLineGuide`, `markCoverageLine` |
+| blocks mode | Colour-in coverage | `buildPixelMap`, `markCoverageBlock` |
+| scoring, input | Pointer handling, completion, accuracy | `paintSegment`, `getCoverage`, `accuracy` |
+| feedback, controls | Messages, counting, confetti, buttons, picker | `celebrate`, `showCount`, `tryAgain`, `pickLetter` |
+
+## Ledger
+
+`docs/BACKLOG.md` holds the open work (deploy, the live phone and tablet check, shapes, and what was
+deferred). Read it first and update it last.
