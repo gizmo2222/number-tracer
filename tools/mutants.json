@@ -53,6 +53,7 @@
   {"id": "M52", "area": "render",  "find": "updateProgress(false);   // a rescale may finish the letter", "replace": "updateProgress();   // a rescale may finish the letter"},
   {"id": "M53", "area": "feedback","find": "  clearTimeout(messageTimer);\n  const msg", "replace": "  const msg"},
   {"id": "M54", "area": "input",   "find": "if ((e.buttons & 1) === 0) { endDraw(); return; }", "replace": ""},
+  {"id": "M55", "area": "numbers", "find": "Q28,95 18,84 M28,5 L78,5", "replace": "Q28,95 18,84"},
   {"id": "M56", "area": "lines",   "find": "if (near(s.pts[j]) && ahead(s.pts, j)) next = j;", "replace": "if (near(s.pts[j])) next = j;"},
   {"id": "M57", "area": "config",  "find": "DETECT_SHARE    = 0.09", "replace": "DETECT_SHARE    = 0.30"},
   {"id": "M58", "area": "blocks",  "find": "const br = STROKE_CSS / 8 * dpr", "replace": "const br = DETECT_RADIUS * dpr"},
