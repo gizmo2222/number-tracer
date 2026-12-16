@@ -37,11 +37,11 @@ for (const width of [320, 375]) {
   });
 }
 
-// Backlog B13: a 12-letter word in the top bar shrinks to fit; the picker with the word row fits a small phone
-test('at 320px wide a 12-letter word fits the bar without overlap, and the picker fits the screen', async ({ browser }) => {
+// Backlog B13: the picker fits a small phone
+test('at 320px wide the bar has no overlap, and the picker fits the screen', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
-  await loadApp(page, { stars: 4, word: 'WWWWWWWWWWWW', wordOn: true });
+  await loadApp(page, { stars: 4 });
   const b = await boxes(page);
   for (const c of b.controls) {
     expect(c.l, c.id).toBeGreaterThanOrEqual(0);
@@ -53,7 +53,7 @@ test('at 320px wide a 12-letter word fits the bar without overlap, and the picke
   const fits = await page.evaluate(() => { const d = document.getElementById('letter-display'); return d.scrollWidth <= d.clientWidth; });
   expect(fits).toBe(true);
   await page.click('#letter-display');
-  for (const sel of ['#grid-title', '.letter-pick-btn >> nth=0', '#word-input', '#word-btn', '#grid-close-btn']) {
+  for (const sel of ['#grid-title', '.letter-pick-btn >> nth=0', '#promise', '#grid-close-btn']) {
     const r = await page.locator(sel).boundingBox();
     expect(r.y, sel).toBeGreaterThanOrEqual(0);
     expect(r.y + r.height, sel).toBeLessThanOrEqual(568);
@@ -125,14 +125,14 @@ test('theme swatches are buttons: Tab, Enter, and Escape closes with focus back'
   await expect(page.locator('#theme-btn')).toBeFocused();
 });
 
-test('the letter picker is a dialog: focus goes to the current letter, Escape closes it', async ({ page }) => {
-  await loadApp(page, { letter: 3 });
+test('the number picker is a dialog: focus goes to the current number, Escape closes it', async ({ page }) => {
+  await loadApp(page, { digit: 3 });
   await expect(page.locator('#grid-overlay')).toHaveAttribute('role', 'dialog');
-  await expect(page.locator('#letter-display')).toHaveAttribute('aria-label', 'Letter D: pick a letter');
+  await expect(page.locator('#letter-display')).toHaveAttribute('aria-label', 'Number 3: pick a number');
   await page.focus('#letter-display');
   await page.keyboard.press('Enter');
   await expect(page.locator('.letter-pick-btn.active')).toBeFocused();
-  await expect(page.locator('.letter-pick-btn.active')).toHaveText('D');
+  await expect(page.locator('.letter-pick-btn.active')).toHaveText('3');
   await expect(page.locator('.letter-pick-btn.active')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
   await expect(page.locator('#grid-overlay')).not.toHaveClass(/open/);
@@ -142,7 +142,7 @@ test('the letter picker is a dialog: focus goes to the current letter, Escape cl
 });
 
 test('the progress bar reports how much is done', async ({ page }) => {
-  await loadApp(page, { letter: 1 });
+  await loadApp(page, { digit: 1 });
   const bar = page.locator('#progress-bg');
   await expect(bar).toHaveAttribute('role', 'progressbar');
   await expect(bar).toHaveAttribute('aria-valuenow', '0');
@@ -186,7 +186,7 @@ test('reduced motion turns off the confetti and pulses', async ({ browser }) => 
 });
 
 // Backlog B12 (research R6): the page says plainly that it is free and sends nothing, and keeps that promise
-test('the letter picker states the promise, readable and on screen on a small phone', async ({ browser }) => {
+test('the number picker states the promise, readable and on screen on a small phone', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   await loadApp(page, { theme: 'Paper' });

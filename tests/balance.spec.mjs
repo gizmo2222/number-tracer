@@ -4,7 +4,7 @@ import { test, expect } from './fixtures.mjs';
 import { loadApp } from './helpers.mjs';
 import { simulateLetter, broken } from './scenarios.mjs';
 
-// Runs the named scenarios for each letter at one letter size; returns the rows that break a rule
+// Runs the named scenarios for each number at one letter size; returns the rows that break a rule
 async function check(page, { size, lines, letters, only }) {
   await page.evaluate(i => { sizeStepIndex = i; }, size);
   const rows = [];
@@ -20,10 +20,10 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 });
 
   // P7-2: at the smallest size one finger position reached both ends of a short stroke
-  test('a reversed trace never finishes a letter, even a short stroke on the smallest letter', async ({ page }) => {
+  test('a reversed trace never finishes a number, even a short stroke on the smallest number', async ({ page }) => {
     await loadApp(page);
     for (const size of [0, 2])
-      expect(await check(page, { size, lines: true, letters: 'IilLTjt', only: ['reversed'] })).toEqual([]);
+      expect(await check(page, { size, lines: true, letters: '1457', only: ['reversed'] })).toEqual([]);
   });
 
   // P7-2, directly: the scripted reversed traces no longer reach both ends of a stroke since P7-3, so
@@ -31,7 +31,7 @@ test.describe('on a phone', () => {
   test('a finger heading against the stroke does not advance it, a tap or a forward move does', async ({ page }) => {
     await loadApp(page);
     const got = await page.evaluate(() => {
-      sizeStepIndex = 0; letterIndex = 0; renderLetter();
+      sizeStepIndex = 0; digitIndex = 1; renderLetter();
       const run = (fromJ, toJ) => {
         resetCoverage();
         const p = strokes[0].pts, c = j => [p[j][0] / dpr, p[j][1] / dpr];
@@ -49,7 +49,7 @@ test.describe('on a phone', () => {
   test('scribbling over a square round the letter earns no star in Lines', async ({ page }) => {
     await loadApp(page);
     const only = ['square-rows', 'square-cols'];
-    expect(await check(page, { size: 0, lines: true, letters: 'CFLMNSTUWYbcgmsuz', only })).toEqual([]);
+    expect(await check(page, { size: 0, lines: true, letters: '0123456789', only })).toEqual([]);
   });
 
   // P7-1: any solid pixel within 25 px made Blocks ink count as on the letter
@@ -57,13 +57,13 @@ test.describe('on a phone', () => {
     await loadApp(page, { lineMode: false });
     const only = ['square-rows', 'square-cols'];
     for (const size of [0, 4])
-      expect(await check(page, { size, lines: false, letters: 'AEHMOWaegmos', only })).toEqual([]);
+      expect(await check(page, { size, lines: false, letters: '0123456789', only })).toEqual([]);
   });
 
   // P7-4: colouring half the letter starred on small letters; careful colouring must still star
   test('colouring in the letter row by row stars, colouring half of it does not', async ({ page }) => {
     await loadApp(page, { lineMode: false });
-    expect(await check(page, { size: 0, lines: false, letters: 'EijaMWs', only: ['colour', 'partial'] })).toEqual([]);
+    expect(await check(page, { size: 0, lines: false, letters: '0145789', only: ['colour', 'partial'] })).toEqual([]);
   });
 
   // P7-7: the star was judged mid-stroke, so a spiral that filled the letter starred before it ran on
@@ -71,27 +71,27 @@ test.describe('on a phone', () => {
   test('a spiral over the letter earns no star in Blocks', async ({ page }) => {
     await loadApp(page, { lineMode: false });
     const only = ['scribble-spiral'];
-    expect(await check(page, { size: 0, lines: false, letters: 'IoBKMNRk', only })).toEqual([]);
+    expect(await check(page, { size: 0, lines: false, letters: '0148', only })).toEqual([]);
   });
 
   test('a careful trace still stars on the smallest letter', async ({ page }) => {
     await loadApp(page);
-    expect(await check(page, { size: 0, lines: true, letters: 'BGQRSaegkx', only: ['exact', 'wobble'] })).toEqual([]);
+    expect(await check(page, { size: 0, lines: true, letters: '0123456789', only: ['exact', 'wobble'] })).toEqual([]);
   });
 });
 
 test.describe('on a tablet', () => {
   test.use({ viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2 });
 
-  test('a careful trace stars on the largest letter, and a scribble does not', async ({ page }) => {
+  test('a careful trace stars on the largest number, and a scribble does not', async ({ page }) => {
     await loadApp(page);
     const only = ['exact', 'wobble', 'reversed', 'square-rows', 'square-cols'];
-    expect(await check(page, { size: 6, lines: true, letters: 'AKMWeksz', only })).toEqual([]);
+    expect(await check(page, { size: 6, lines: true, letters: '0123456789', only })).toEqual([]);
   });
 
-  test('a spiral over the largest letter earns no star in Blocks', async ({ page }) => {
+  test('a spiral over the largest number earns no star in Blocks', async ({ page }) => {
     await loadApp(page, { lineMode: false });
     const only = ['scribble-spiral'];
-    expect(await check(page, { size: 6, lines: false, letters: 'IoBKMNRk', only })).toEqual([]);
+    expect(await check(page, { size: 6, lines: false, letters: '0148', only })).toEqual([]);
   });
 });
