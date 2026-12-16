@@ -85,13 +85,13 @@ test('the balance script writes one row per scenario, and rejects a bad argument
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nt-balance-'));
   try {
     const out = path.join(dir, 'rows.json');
-    const ok = node(['tools/balance.mjs', '--out', out, '--only', 'desktop', '--sizes', '4', '--letters', 'A', '--modes', 'lines']);
+    const ok = node(['tools/balance.mjs', '--out', out, '--only', 'desktop', '--sizes', '4', '--letters', '1', '--modes', 'lines']);
     expect(ok.stderr).toBe('');
     expect(ok.status).toBe(0);
     expect(ok.stdout).toContain('ok   an exact Lines trace earns a star: 1/1');
     const rows = JSON.parse(fs.readFileSync(out, 'utf8'));
     expect(rows.length).toBeGreaterThan(20);
-    expect(rows.every(r => r.vp === 'desktop' && r.letter === 'A' && r.mode === 'lines')).toBe(true);
+    expect(rows.every(r => r.vp === 'desktop' && r.letter === '1' && r.mode === 'lines')).toBe(true);
     for (const bad of [['--sizes', '9'], ['--letters', '#'], ['--modes', 'paint'], ['--only', 'watch'], ['--seed', 'x']]) {
       const r = node(['tools/balance.mjs', '--out', out, ...bad]);
       expect(r.status).toBe(1);

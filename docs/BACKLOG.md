@@ -31,4 +31,5 @@ needs-decision (Nick's call, settings or hands), done, blocked.
 - **N1-N3** (2026-12-16): built in one session. The engine is unchanged apart from removals and the ten frame
   (`showCount`); its names keep "letter". Digit strokes: HWT's *Letter Formation Charts* (2008), text only,
   per README.md's table; 0's direction from the OT Toolbox. Letter-tracer's flag 1, slanted 4, and 6 and 8
-  starting upper right were changed to match HWT.
+  starting upper right were changed to match HWT. Suite: 132 Playwright tests green (one per digit in each mode),
+  100% of script lines covered; balance run (phone, sizes 0 and 6) breaks no rule. 62 mutants match; not yet run (N10).

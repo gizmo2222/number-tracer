@@ -38,8 +38,8 @@ test.describe('with a fake clock', () => {
   });
 
   test('finishing the letter with most ink off it says try again, then starts over', async ({ page }) => {
-    await loadPaused(page);
-    await scribbleOffLetter(page, 40);
+    await loadPaused(page, { digit: 7 });   // a short one-stroke number: three mouse traces stay quick under load
+    await scribbleOffLetter(page, 12);   // enough to sink a 7's accuracy below 0.6
     expect((await state(page)).currentStroke).toBe(0);   // scribbling does not trace
     await traceLetter(page);
     let s = await state(page);
