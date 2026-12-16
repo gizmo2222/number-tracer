@@ -21,9 +21,8 @@ const VIEWPORTS = {
 // Each state: saved prefs to start from, then an in-page step
 const STATES = {
   'main':        { prefs: {} },
-  'lower':       { prefs: { upper: false, letter: 6 } },
   'blocks':      { prefs: { lineMode: false } },
-  'traced':      { prefs: { letter: 1 }, run: 'traceHalf' },
+  'traced':      { prefs: { digit: 1 }, run: 'traceHalf' },
   'grid':        { prefs: {}, run: () => openGrid() },
   'themes':      { prefs: {}, run: () => openThemes() },
   'celebrate':   { prefs: { stars: 3 }, run: () => celebrate() },
@@ -32,7 +31,7 @@ const STATES = {
   'chalk':       { prefs: { theme: 'Chalk', lineMode: false } },
   'candy':       { prefs: { theme: 'Candy' } },
   'size-min':    { prefs: { size: 0 } },
-  'size-max':    { prefs: { size: 6, letter: 22 } },
+  'size-max':    { prefs: { size: 6, digit: 9 } },
 };
 
 function args(argv) {
@@ -70,7 +69,7 @@ async function main() {
           viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.dpr,
           hasTouch: vp.touch, isMobile: vp.touch,
         });
-        await ctx.addInitScript(p => localStorage.setItem('lettertracer:v1', p), JSON.stringify(st.prefs));
+        await ctx.addInitScript(p => localStorage.setItem('numbertracer:v1', p), JSON.stringify(st.prefs));
         const page = await ctx.newPage();
         page.on('pageerror', e => errors.push(`${v}-${s}: ${e.message}`));
         await page.goto(url);
