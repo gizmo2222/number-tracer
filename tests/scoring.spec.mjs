@@ -279,7 +279,7 @@ test.describe('thresholds', () => {
       coveredBuckets.clear();
       const cx = drawCanvas.width / dpr / 2, cy = drawCanvas.height / dpr / 2;
       markCoverageBlock(cx, cy);
-      const px = cx * dpr, py = cy * dpr, rad = Math.min(hitRadius(), STROKE_CSS * dpr);
+      const px = cx * dpr, py = cy * dpr, rad = blockWidth() * BLOCK_REACH;
       const cW = cellPx, cH = cellPx;
       const far = [...coveredBuckets].filter(b => {
         const bx = b % gridCols, by = Math.floor(b / gridCols);
@@ -295,17 +295,19 @@ test.describe('thresholds', () => {
     expect(r.covered).toBeLessThan(r.square);
   });
 
-  test('the Blocks start dot sits a little below the very top of the letter', async ({ page }) => {
+  test('the Blocks start dot sits where the first stroke of the number starts', async ({ page }) => {
     await loadApp(page, { lineMode: false });
-    const r = await page.evaluate(() => {
-      let top = -1;
-      for (let y = 0; y < mapHeight && top < 0; y++)
-        for (let x = 0; x < mapWidth; x++) if (solidAt(x, y)) { top = y; break; }
-      const [, y] = blockStartPoint();
-      return { top, y, inset: blockGeom.fontSize * 0.02 };
+    const off = await page.evaluate(() => {
+      const out = [];
+      for (let d = 0; d <= 9; d++) {
+        pickLetter(d);
+        const [, x, y] = PATHS_DG[d].match(/M([\d.]+),([\d.]+)/);
+        const want = fromLetterSpace([+x, +y]), [hx, hy] = blockStartPoint();
+        out.push(Math.round(Math.hypot(hx / dpr - want.x, hy / dpr - want.y)));
+      }
+      return out;
     });
-    expect(r.top).toBeGreaterThanOrEqual(0);
-    expect(r.y).toBeGreaterThanOrEqual(r.top + r.inset);
+    expect(off).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   test('letter space and canvas px round-trip', async ({ page }) => {
@@ -331,7 +333,7 @@ test('the tuning constants match the table in README.md', async ({ page }) => {
   const documented = Object.fromEntries(
     [...readme.matchAll(/^\| `([A-Z_]+)` \| ([\d.]+) \|/gm)].map(m => [m[1], Number(m[2])]));
   expect(Object.keys(documented).sort()).toEqual(
-    ['ACCURACY_MIN', 'BUCKETS_PER_LETTER', 'COVER_THRESHOLD', 'DETECT_MIN', 'DETECT_RADIUS', 'DETECT_SHARE',
+    ['ACCURACY_MIN', 'BLOCK_REACH', 'BLOCK_WIDTH', 'BUCKETS_PER_LETTER', 'COVER_THRESHOLD', 'DETECT_MIN', 'DETECT_RADIUS', 'DETECT_SHARE',
      'ORDER_SLACK', 'STROKE_DONE']);
   await loadApp(page);
   const names = Object.keys(documented);

@@ -17,14 +17,13 @@ const touch = (page, type, changed, touches) => page.evaluate(([type, changed, t
 }, [type, changed, touches]);
 
 test('P2-1: rescaling kept ink never awards a star by itself', async ({ page }) => {
-  // Blocks mode: the brush is fixed in CSS px, so shrinking the number makes the same ink cover more
-  // of it. (In Lines mode the reach and the samples scale together, so a rescale cannot finish it.)
+  // Blocks mode: the brush and the buckets scale with the number, as Lines mode's reach and samples
+  // do, so the same ink covers the same share at any size.
   await loadApp(page, { digit: 0, lineMode: false });
-  // Colour the solid 0 in row by row, 70 px apart: far enough apart to leave it under the 0.8 needed,
-  // and a few steps smaller the kept ink covers it
+  // Colour the top half of the solid 0 in, row by row: under the 0.8 needed, at any size
   const rows = await page.evaluate(gap => {
     const r = drawCanvas.getBoundingClientRect(), out = [];
-    for (let cy = 0; cy < mapHeight / dpr; cy += gap) {
+    for (let cy = blockGeom.box[1] / dpr; cy < (blockGeom.box[1] + blockGeom.size / 2) / dpr; cy += gap) {
       const y = Math.round(cy * dpr);
       for (let x = 0; x < mapWidth;) {
         while (x < mapWidth && !solidAt(x, y)) x++;
@@ -34,12 +33,15 @@ test('P2-1: rescaling kept ink never awards a star by itself', async ({ page }) 
       }
     }
     return out;
-  }, 70);
+  }, 20);
   for (const row of rows) await mouseStroke(page, densify(row, 12));
   expect(await page.evaluate(() => isLineMode)).toBe(false);
   expect(await page.evaluate(() => isComplete())).toBe(false);
+  const before = await page.evaluate(() => getCoverage());
+  expect(before).toBeGreaterThan(0.3);
   for (let i = 0; i < 4; i++) await page.evaluate(() => adjustSize(-1));
-  expect(await page.evaluate(() => isComplete())).toBe(true);   // else this test proves nothing
+  expect(await page.evaluate(() => isComplete())).toBe(false);
+  expect(Math.abs(await page.evaluate(() => getCoverage()) - before)).toBeLessThan(0.1);
   const s = await state(page);
   expect(s.celebrated).toBe(false);
   expect(s.totalStars).toBe(0);
@@ -117,8 +119,8 @@ test.describe('phone', () => {
     await loadApp(page, { lineMode: false, digit: 1 });
     const c = await page.evaluate(() => {
       const r = drawCanvas.getBoundingClientRect();
-      const { tx, ty, m } = blockGeom;
-      return [r.left + (tx + m.width / 2) / dpr, r.top + (ty - m.actualBoundingBoxAscent / 2) / dpr];
+      const p = fromLetterSpace([50, 50]);   // the middle of the 1
+      return [r.left + p.x, r.top + p.y];
     });
     await page.mouse.click(...c);
     const s = await state(page);
@@ -251,9 +253,8 @@ test('colouring in a Blocks number earns a star', async ({ page }) => {
   await loadApp(page, { lineMode: false, digit: 0 });
   const rows = await page.evaluate(() => {
     const r = drawCanvas.getBoundingClientRect();
-    const { tx, ty, m } = blockGeom;
-    const x0 = r.left + tx / dpr, x1 = x0 + m.width / dpr;
-    const y0 = r.top + (ty - m.actualBoundingBoxAscent) / dpr, y1 = r.top + ty / dpr;
+    const [, by0, , by1] = blockGeom.box;   // the 0-100 square, canvas px
+    const y0 = r.top + by0 / dpr, y1 = r.top + by1 / dpr;
     // One stroke per run of solid pixels in each row, as a child colours in (phase 7: sweeping the whole
     // box, holes included, is a scribble and no longer stars)
     const out = [];

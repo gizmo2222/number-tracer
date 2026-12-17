@@ -47,7 +47,7 @@
   {"id": "M46", "area": "blocks",  "find": "if ((nx - px) ** 2 + (ny - py) ** 2 > r * r) continue;", "replace": ""},
   {"id": "M47", "area": "blocks",  "find": "if (letterBuckets.has(b)) coveredBuckets.add(b);", "replace": "coveredBuckets.add(b);"},
   {"id": "M48", "area": "blocks",  "find": "if (solidAt(tx, ty)) return true;\n    }\n  return false;", "replace": "if (solidAt(tx, ty)) return true;\n    }\n  return true;"},
-  {"id": "M49", "area": "blocks",  "find": "const y = Math.min(H - 1, top + Math.round(blockGeom.fontSize * 0.04));", "replace": "const y = top;"},
+  {"id": "M49", "area": "blocks",  "find": "return [ox + Number(x) * scale, oy + Number(y) * scale];", "replace": "return [ox + 50 * scale, oy + Number(y) * scale];"},
   {"id": "M50", "area": "state",   "find": "    ({ x: lastX, y: lastY } = fromLetterSpace(log[log.length - 1]));", "replace": ""},
   {"id": "M51", "area": "state",   "find": "  dpr = Math.min(window.devicePixelRatio || 1, 3);\n  for (const c", "replace": "  for (const c"},
   {"id": "M52", "area": "render",  "find": "updateProgress(false);   // a rescale may finish the letter", "replace": "updateProgress();   // a rescale may finish the letter"},
@@ -59,7 +59,7 @@
   {"id": "M58", "area": "blocks",  "find": "const br = STROKE_CSS / 8 * dpr", "replace": "const br = DETECT_RADIUS * dpr"},
   {"id": "M59", "area": "config",  "find": "DETECT_MIN      = 12", "replace": "DETECT_MIN      = 2"},
   {"id": "M60", "area": "scoring", "find": "replaying || celebrated || retryTimer || isDrawing) return;", "replace": "replaying || celebrated || retryTimer) return;"},
-  {"id": "M61", "area": "blocks",  "find": "const r   = Math.min(hitRadius(), STROKE_CSS * dpr);", "replace": "const r   = hitRadius();"},
+  {"id": "M61", "area": "blocks",  "find": "const r   = blockWidth() * BLOCK_REACH;", "replace": "const r   = blockWidth() / 4;"},
   {"id": "M62", "area": "blocks",  "find": "BUCKETS_PER_LETTER = 25", "replace": "BUCKETS_PER_LETTER = 6"},
   {"id": "M63", "area": "lines",   "find": "s.closed && s.frontier <= ORDER_SLACK && offStart && !anchored", "replace": "s.closed && s.frontier <= ORDER_SLACK && !anchored"}
 ]

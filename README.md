@@ -19,7 +19,7 @@ Pick a number (tap the big number at the top, or use ◀ ▶), then trace it. A 
 - A closed loop (the 0, and the 8) has no wrong end, so it starts wherever the finger first meets it, going the right way round (anticlockwise for the 0), and finishes after one lap. The start dot moves there.
 - When a stroke is done, the next one lights up. Finishing the last stroke finishes the number.
 
-**Blocks mode** shows a solid number to colour in. The number is done when about 80% of it is coloured.
+**Blocks mode** shows a solid number to colour in: the same strokes as Lines mode, drawn thick, with a brush as wide as the number. One pass along the number colours it in, in any order or direction. The number is done when about 80% of it is coloured.
 
 **Staying on the line matters.** Ink on the number is drawn in the theme's "on" colour, ink off it in the "miss" colour. The star is judged when the finger lifts. If the number is finished but less than 70% of the ink landed on it, there's no star: the app says "Stay on the line!" (or another nudge) and gives a fresh number. Scribbling over the whole screen never earns a star.
 
@@ -42,9 +42,11 @@ The constants at the top of the script (the same values as letter-tracer):
 | Constant | Default | Meaning |
 |---|---|---|
 | `ACCURACY_MIN` | 0.70 | Share of the ink that must be on the letter for a star (a fat Blocks letter fills up to 60% of its box) |
+| `BLOCK_WIDTH` | 16 | Blocks mode: the solid number's thickness in the 0-100 square, and the brush's width there |
+| `BLOCK_REACH` | 0.6 | Blocks mode: how far the brush counts, as a share of `BLOCK_WIDTH` (a little over half, for wobble) |
 | `STROKE_DONE` | 0.85 | Lines mode: share of a stroke to trace, in order, to finish it |
 | `COVER_THRESHOLD` | 0.80 | Blocks mode: share of the letter to colour in |
-| `BUCKETS_PER_LETTER` | 25 | Blocks mode: coverage buckets across the letter's size; the brush counts at most `STROKE_CSS` round the finger |
+| `BUCKETS_PER_LETTER` | 25 | Blocks mode: coverage buckets across the letter's size |
 | `ORDER_SLACK` | 3 | Lines mode: how far ahead of the finger a point may still count (absorbs wobble) |
 | `DETECT_RADIUS` | 25 | How close (CSS px) to the line counts as on it, at most |
 | `DETECT_SHARE` | 0.09 | ...and at most this share of the letter's size, so small letters stay strict |
@@ -73,7 +75,7 @@ Source [HWT]: Jan Z. Olsen, *Letter Formation Charts*, Handwriting Without Tears
 | 8 | One stroke: top centre, an S down to the bottom, then back up to the start | [HWT]: starts at the top centre, begins with an S, then back up |
 | 9 | One stroke: upper right, a small circle anticlockwise back to the start, then a big line down | [HWT]: a little curve, back up to the corner, then a big line down (circle direction not in the text) |
 
-Zaner-Bloser's numeral pages could not be read (its public samples leave them out), so the numerals are checked against HWT alone. Blocks mode draws the number in the system font (Arial Black), whose 4 has a closed top; Lines mode teaches the open-top 4 that HWT uses.
+Zaner-Bloser's numeral pages could not be read (its public samples leave them out), so the numerals are checked against HWT alone. Blocks mode draws the same paths thick, so it shows the open-top 4 that HWT uses, as Lines mode does.
 
 ## Content-Security-Policy
 
