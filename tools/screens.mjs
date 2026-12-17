@@ -30,6 +30,8 @@ const STATES = {
   'paper':       { prefs: { theme: 'Paper' } },
   'chalk':       { prefs: { theme: 'Chalk', lineMode: false } },
   'candy':       { prefs: { theme: 'Candy' } },
+  'paper-celebrate': { prefs: { theme: 'Paper', digit: 7 }, run: () => celebrate() },
+  'paper-grid':  { prefs: { theme: 'Paper' }, run: () => openGrid() },
   'size-min':    { prefs: { size: 0 } },
   'size-max':    { prefs: { size: 6, digit: 9 } },
 };

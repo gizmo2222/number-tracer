@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8PGbU9Z1ivmFPeyubyo8Y9GrWXCDxkgE3jpYW8r4YuM='; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uzywQFfPNSObvgfc2CdBsUmZPBuW5c7MqKJKyXiTLJA='; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Trace the numbers 0 to 9 with a finger or a mouse. Every number is free, with no ads, nothing to buy and no account, and nothing you do is sent anywhere.">
   <title>Number Tracer</title>
   <style>
@@ -19,6 +19,10 @@
       --purple:  #bb86fc;
       --blue:    #40c4ff;
       --text:    #ffffff;
+      --dot:     #ff2d78;   /* start dot, and the label on it */
+      --dot-text: #ffffff;
+      --cell:    #7a7a99;   /* empty ten-frame cell borders, on --panel */
+      --heading: #ffd600;   /* overlay headings, on the dark backdrop */
     }
 
     html, body {
@@ -223,7 +227,7 @@
     #grid-overlay.open { display: flex; }
 
     #grid-overlay h2 {
-      color: var(--gold);
+      color: var(--heading);
       font-size: 1.1rem;
       letter-spacing: 3px;
     }
@@ -295,7 +299,7 @@
     .count-cell {
       width: clamp(26px, 9vw, 52px);
       height: clamp(26px, 9vw, 52px);
-      border: 2px solid rgba(255,255,255,0.25);
+      border: 2px solid var(--cell);
       border-radius: 8px;
       display: flex;
       align-items: center;
@@ -324,6 +328,16 @@
       color: var(--orange);
       font-size: clamp(1.7rem, 9vw, 3.6rem);
       text-shadow: 0 0 18px var(--bg), 0 0 36px var(--bg);
+    }
+
+    /* Landscape phone: the message to the left of the number and the ten frame to its right,
+       both small enough to stay inside the canvas between the bars */
+    @media (orientation: landscape) and (max-height: 500px) {
+      #celebration-overlay { flex-direction: row; justify-content: space-between; padding: 0 16px; }
+      #celebration-msg { font-size: clamp(1.3rem, 8vh, 2.4rem); padding: 0; overflow-wrap: normal; }
+      #celebration-msg.retry { font-size: clamp(1.2rem, 7vh, 2rem); margin: 0 auto; }
+      .count-cell { width: clamp(18px, 7.5vh, 36px); height: clamp(18px, 7.5vh, 36px); }
+      #count-frame { gap: 4px; padding: 6px; }
     }
 
     @keyframes celebPop {
@@ -359,13 +373,14 @@
     .start-pulse {
       position: absolute;
       border-radius: 50%;
-      background: var(--accent);
+      background: var(--dot);
+      box-shadow: 0 0 0 3px var(--bg);   /* a ring that parts the dot from the guide under it */
       pointer-events: none;
       z-index: 3;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
+      color: var(--dot-text);
       font-size: 0.8rem;
       font-weight: 900;
       line-height: 1;
@@ -392,7 +407,7 @@
     }
     #theme-overlay.open { display: flex; }
     #theme-overlay h2 {
-      color: var(--gold);
+      color: var(--heading);
       font-size: 1.1rem;
       letter-spacing: 3px;
     }
@@ -546,7 +561,8 @@ const THEMES = {
   Night: {
     css: { '--bg': '#0d0d1f', '--panel': '#1a1a35', '--accent': '#ff2d78',
            '--gold': '#ffd600', '--green': '#00e676', '--orange': '#ff9100',
-           '--purple': '#bb86fc', '--blue': '#40c4ff', '--text': '#ffffff' },
+           '--purple': '#bb86fc', '--blue': '#40c4ff', '--text': '#ffffff',
+           '--dot': '#ff2d78', '--dot-text': '#ffffff', '--cell': '#7a7a99', '--heading': '#ffd600' },
     guide: 'rgba(255,214,0,0.85)',
     fill:  'rgba(255,255,255,0.09)',
     on:    '#00e676',
@@ -555,7 +571,8 @@ const THEMES = {
   Paper: {
     css: { '--bg': '#f0e8d0', '--panel': '#e8d9b0', '--accent': '#a3360a',
            '--gold': '#9a1515', '--green': '#1b5e20', '--orange': '#a33000',
-           '--purple': '#5b1585', '--blue': '#0d4f9e', '--text': '#2c1a00' },
+           '--purple': '#5b1585', '--blue': '#0d4f9e', '--text': '#2c1a00',
+           '--dot': '#a3360a', '--dot-text': '#ffffff', '--cell': '#7a5c2e', '--heading': '#f5c26b' },
     guide: 'rgba(33,150,243,0.9)',
     fill:  'rgba(0,0,0,0.07)',
     on:    '#2e7d32',
@@ -564,7 +581,8 @@ const THEMES = {
   Chalk: {
     css: { '--bg': '#2e4034', '--panel': '#1e2d24', '--accent': '#7ec897',
            '--gold': '#ffe066', '--green': '#a5d6a7', '--orange': '#ff7eb3',
-           '--purple': '#ce93d8', '--blue': '#40c4ff', '--text': '#f0fff4' },
+           '--purple': '#ce93d8', '--blue': '#40c4ff', '--text': '#f0fff4',
+           '--dot': '#c2185b', '--dot-text': '#ffffff', '--cell': '#8fae99', '--heading': '#ffe066' },
     guide: 'rgba(255,255,245,0.88)',
     fill:  'rgba(255,255,245,0.08)',
     on:    '#ffe066',
@@ -573,7 +591,8 @@ const THEMES = {
   Candy: {
     css: { '--bg': '#1a0a2e', '--panel': '#2d1060', '--accent': '#ff5fa0',
            '--gold': '#ffee00', '--green': '#00e5ff', '--orange': '#ff9100',
-           '--purple': '#ea80fc', '--blue': '#40c4ff', '--text': '#ffffff' },
+           '--purple': '#ea80fc', '--blue': '#40c4ff', '--text': '#ffffff',
+           '--dot': '#ffee00', '--dot-text': '#1a0a2e', '--cell': '#a37ad6', '--heading': '#ffee00' },
     guide: 'rgba(255,120,220,0.9)',
     fill:  'rgba(255,120,220,0.09)',
     on:    '#00e5ff',
@@ -848,6 +867,11 @@ function renderLetter(keepInk = false) {
     inkLog = [];
     celebrated = false;
     cancelRetry();
+    // A star's message and ten frame belong to the old number
+    clearTimeout(messageTimer);
+    hideMessage();
+    // A key pressed mid-stroke (Clear, ▶, mode): end the stroke without judging it
+    if (isDrawing) { isDrawing = false; touchId = null; }
   }
 
   if (isLineMode) buildStrokes();
@@ -960,16 +984,22 @@ function drawLineGuide() {
   }
 }
 
-// A small arrowhead beside the current stroke, a quarter of the way along,
-// pointing the way the stroke should be drawn
+// A small arrowhead beside the current stroke, a short way past its start dot (13 units of the
+// 0-100 square, or 40% of a short stroke), pointing the way the stroke should be drawn.
+// Returns the arrow's centre in canvas px.
 function drawDirectionArrow(pts, lw) {
-  const i = Math.min(pts.length - 1, Math.max(1, Math.round(pts.length * 0.3)));
+  const seg = i => Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += seg(i);
+  let along = Math.min(13 * letterTransform().scale, total * 0.4), i = 1;
+  while (i < pts.length - 1 && along > seg(i)) { along -= seg(i); i++; }
   const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-  const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+  const len = seg(i) || 1;
   const ux = (x1 - x0) / len, uy = (y1 - y0) / len;   // along the stroke
   const nx = -uy, ny = ux;                             // perpendicular
+  const t = Math.min(along, len);
   const off = lw * 3.2, size = lw * 2.6;
-  const cx = x1 + nx * off, cy = y1 + ny * off;
+  const cx = x0 + ux * t + nx * off, cy = y0 + uy * t + ny * off;
 
   guideCtx.save();
   guideCtx.fillStyle = themeColors.guide;
@@ -980,6 +1010,7 @@ function drawDirectionArrow(pts, lw) {
   guideCtx.closePath();
   guideCtx.fill();
   guideCtx.restore();
+  return [cx, cy];
 }
 
 // ─── Blocks mode ──────────────────────────────────────────
@@ -1297,6 +1328,7 @@ function showMessage(text, isRetry) {
 
 function hideMessage() {
   document.getElementById('celebration-overlay').classList.remove('active');
+  document.getElementById('count-frame').hidden = true;
 }
 
 function celebrate() {
