@@ -21,6 +21,23 @@ const STARTS = {
 };
 
 // Colours the solid Blocks number in row by row with the mouse, `gap` CSS px apart
+// Blocks mode: each stroke of the number's path, sampled every 2 units, in client px (one pass along it)
+const passAlong = page => page.evaluate(() => {
+  const r = drawCanvas.getBoundingClientRect();
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  document.body.appendChild(svg);
+  const out = getPathStr().split(/(?=M)/).map(d => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    el.setAttribute('d', d);
+    svg.appendChild(el);
+    const L = el.getTotalLength(), pts = [];
+    for (let t = 0; t <= L; t += 2) { const q = el.getPointAtLength(t), p = fromLetterSpace([q.x, q.y]); pts.push([r.left + p.x, r.top + p.y]); }
+    return pts;
+  });
+  svg.remove();
+  return out;
+});
+
 async function colourIn(page, gap = 14) {
   const rows = await page.evaluate(g => {
     const r = drawCanvas.getBoundingClientRect(), out = [];
@@ -59,6 +76,12 @@ for (let d = 0; d <= 9; d++) {
     expect(await state(page)).toMatchObject({ letter: String(d), celebrated: true, totalStars: 1 });
     const want = d === 0 ? 'No dots: zero' : `${d} dot${d === 1 ? '' : 's'}`;
     expect(await countFrame(page)).toEqual({ hidden: false, cells: 10, dots: d, label: want });
+  });
+
+  test(`${d} traced once along its strokes earns a star in Blocks`, async ({ page }) => {
+    await loadApp(page, { digit: d, lineMode: false });
+    for (const s of await passAlong(page)) await mouseStroke(page, densify(s, 8));
+    expect(await state(page)).toMatchObject({ letter: String(d), isLineMode: false, celebrated: true, totalStars: 1 });
   });
 
   test(`${d} coloured in earns a star in Blocks`, async ({ page }) => {

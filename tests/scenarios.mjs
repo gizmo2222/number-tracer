@@ -111,6 +111,18 @@ export function simulateLetter({ letter, lines, seed, only }) {
       return play([pts.filter(inSq)]);
     });
   };
+  // Smooth sideways wobble of a given size (CSS px) on each finger stroke, like an unsteady hand
+  const wobbled = (dense, amp) => dense.map(p => {
+    const f1 = 0.02 + rnd() * 0.03, f2 = 0.05 + rnd() * 0.05, p1 = rnd() * 6.283, p2 = rnd() * 6.283;
+    let along = 0;
+    return p.map(([x, y], i) => {
+      const [ax, ay] = p[Math.max(0, i - 1)], [bx, by] = p[Math.min(p.length - 1, i + 1)];
+      const l = Math.hypot(bx - ax, by - ay) || 1;
+      if (i) along += Math.hypot(x - p[i - 1][0], y - p[i - 1][1]);
+      const o = amp * (0.6 * Math.sin(along * f1 + p1) + 0.4 * Math.sin(along * f2 + p2));
+      return [x - (by - ay) / l * o, y + (bx - ax) / l * o];
+    });
+  });
   const radius = +((typeof hitRadius === 'function' ? hitRadius() : DETECT_RADIUS * dpr) / dpr).toFixed(1);   // CSS px
 
   if (lines) {
@@ -123,21 +135,7 @@ export function simulateLetter({ letter, lines, seed, only }) {
 
     add('exact', 0, () => play(dense));
     add('reversed', 0, () => play(dense.map(p => [...p].reverse())));
-    // Smooth sideways wobble of a given size (CSS px), like an unsteady hand
-    for (const amp of [5, 10, 15, 20, 25, 30]) {
-      const fingers = dense.map(p => {
-        const f1 = 0.02 + rnd() * 0.03, f2 = 0.05 + rnd() * 0.05, p1 = rnd() * 6.283, p2 = rnd() * 6.283;
-        let along = 0;
-        return p.map(([x, y], i) => {
-          const [ax, ay] = p[Math.max(0, i - 1)], [bx, by] = p[Math.min(p.length - 1, i + 1)];
-          const l = Math.hypot(bx - ax, by - ay) || 1;
-          if (i) along += Math.hypot(x - p[i - 1][0], y - p[i - 1][1]);
-          const o = amp * (0.6 * Math.sin(along * f1 + p1) + 0.4 * Math.sin(along * f2 + p2));
-          return [x - (by - ay) / l * o, y + (bx - ax) / l * o];
-        });
-      });
-      add('wobble', amp, () => play(fingers));
-    }
+    for (const amp of [5, 10, 15, 20, 25, 30]) add('wobble', amp, () => play(wobbled(dense, amp)));
     // The whole trace shifted sideways (a child tracing beside the line)
     for (const d of [10, 20, 30, 40]) {
       const a = rnd() * 6.283, dx = Math.cos(a) * d, dy = Math.sin(a) * d;
@@ -205,11 +203,19 @@ export function simulateLetter({ letter, lines, seed, only }) {
       return fingers;
     };
     for (const gap of [15, 25, 35, 45]) add('colour', gap, () => play(colour(gap)));
+    // One pass along the number's strokes, in any order, steady or wobbling: the brush is as wide as
+    // the number, so this colours it in
+    const kept = strokes;
+    buildStrokes();
+    const along = strokes.map(st => densify(st.pts.map(([x, y]) => [x / dpr, y / dpr])));
+    strokes = kept;
+    add('trace', 0, () => play(along));
+    for (const amp of [5, 10, 15]) add('trace-wobble', amp, () => play(wobbled(along, amp)));
     for (const over of [10, 20, 30]) add('overshoot', over, () => play(colour(25, over)));
     for (const upto of [0.5, 0.7]) add('partial', upto, () => play(colour(20, 0, upto)));
-    scribbles(box, blockGeom.fontSize / dpr);
+    scribbles(box, blockGeom.size / dpr);
     add('wander', 6000, () => play([wander(box, 6000)]));
-    rows.forEach(r => { r.letterPx = Math.round(blockGeom.fontSize / dpr); r.radius = radius; r.fill = fill; });
+    rows.forEach(r => { r.letterPx = Math.round(blockGeom.size / dpr); r.radius = radius; r.fill = fill; });
   }
   return rows;
 }
@@ -218,6 +224,8 @@ export function simulateLetter({ letter, lines, seed, only }) {
 export const RULES = [
   ['an exact Lines trace earns a star',        r => r.mode === 'lines'  && r.scenario === 'exact',  r => r.star],
   ['a Lines trace wobbling up to 10 px earns a star', r => r.mode === 'lines' && r.scenario === 'wobble' && r.param <= 10, r => r.star],
+  ['one pass along a Blocks number earns a star', r => r.mode === 'blocks' && r.scenario === 'trace', r => r.star],
+  ['one pass along a Blocks number, wobbling up to 10 px, earns a star', r => r.mode === 'blocks' && r.scenario === 'trace-wobble' && r.param <= 10, r => r.star],
   ['colouring in row by row (gap up to 25 px) earns a star', r => r.mode === 'blocks' && r.scenario === 'colour' && r.param <= 25, r => r.star],
   ['colouring in half the letter never earns a star', r => r.mode === 'blocks' && r.scenario === 'partial' && r.param <= 0.5, r => !r.star],
   ['a reversed trace never finishes',          r => r.scenario === 'reversed', r => !r.complete],

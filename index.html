@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WzZV2RpXrHcjb7VuVybowDmAS0juF95g2oFAPHUDEMk='; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8PGbU9Z1ivmFPeyubyo8Y9GrWXCDxkgE3jpYW8r4YuM='; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Trace the numbers 0 to 9 with a finger or a mouse. Every number is free, with no ads, nothing to buy and no account, and nothing you do is sent anywhere.">
   <title>Number Tracer</title>
   <style>
@@ -514,6 +514,9 @@ const ACCURACY_MIN    = 0.70;    // share of the ink that must land on the lette
                                  // Blocks letter fills up to 60% of its box, so scribbling there must fall short)
 const ORDER_SLACK     = 3;       // Lines mode: points ahead of the finger that still count (absorbs jitter)
 const STROKE_CSS      = 15;      // drawing stroke width (CSS px)
+const BLOCK_WIDTH     = 16;      // Blocks mode: the solid number's thickness in the 0-100 square; the brush
+                                 // there is as wide, so one pass along the number colours it in
+const BLOCK_REACH     = 0.6;     // Blocks mode: how far the brush counts, as a share of that thickness
 const DETECT_RADIUS   = 25;      // on-letter hit radius (CSS px), at most
 const DETECT_SHARE    = 0.09;    // ...and at most this share of the letter's size, so small letters stay strict
 const DETECT_MIN      = 12;      // ...but never under this (CSS px), so a finger can still hit a tiny letter
@@ -982,27 +985,21 @@ function drawDirectionArrow(pts, lw) {
 // ─── Blocks mode ──────────────────────────────────────────
 function buildPixelMap() {
   const W = guideCanvas.width, H = guideCanvas.height;
-  const fontSize = Math.min(W, H) * SIZE_STEPS[sizeStepIndex];
-  const fontStr  = `bold ${fontSize}px 'Arial Black','Helvetica Neue',Arial,sans-serif`;
-
-  guideCtx.font         = fontStr;
-  guideCtx.textBaseline = 'alphabetic';
-  const m  = guideCtx.measureText(getLetter());
-  const tx = (W - m.width) / 2;
-  const ty = (H - (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent)) / 2
-             + m.actualBoundingBoxAscent;
-  blockGeom = { fontStr, fontSize, tx, ty, m };   // m: the tests read the letter's box
+  const { ox, oy, scale } = letterTransform();
+  const size = scale * 100, width = blockWidth();
+  // The solid number is its own path, stroked thick: the same shape and strokes as Lines mode
+  const path = new Path2D();
+  path.addPath(new Path2D(getPathStr()), new DOMMatrix([scale, 0, 0, scale, ox, oy]));
+  blockGeom = { path, size, width, box: [ox, oy, ox + size, oy + size] };   // box: the 0-100 square, canvas px
 
   const off = document.createElement('canvas');
   off.width = W; off.height = H;
   const ctx = off.getContext('2d', { willReadFrequently: true });
-  ctx.font = fontStr; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(getLetter(), tx, ty);
+  strokeBlock(ctx, '#ffffff', width);
 
   pixelData = ctx.getImageData(0, 0, W, H);
   mapWidth = W; mapHeight = H;
-  cellPx   = Math.max(1, fontSize / BUCKETS_PER_LETTER);
+  cellPx   = Math.max(1, size / BUCKETS_PER_LETTER);
   gridCols = Math.ceil(W / cellPx); gridRows = Math.ceil(H / cellPx);
   letterBuckets.clear();
 
@@ -1012,6 +1009,22 @@ function buildPixelMap() {
       if (solidAt(px, py)) letterBuckets.add(toBucket(px, py));
 }
 
+// Blocks mode: the solid number's thickness in canvas px
+function blockWidth() {
+  return BLOCK_WIDTH * letterTransform().scale;
+}
+
+// Strokes the solid number's path on a canvas, round at the ends and joins
+function strokeBlock(ctx, color, width) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth   = width;
+  ctx.lineCap     = 'round';
+  ctx.lineJoin    = 'round';
+  ctx.stroke(blockGeom.path);
+  ctx.restore();
+}
+
 // Whether the solid letter covers this canvas pixel (the map's alpha channel)
 function solidAt(x, y) {
   return pixelData.data[(y * mapWidth + x) * 4 + 3] > 60;
@@ -1019,22 +1032,12 @@ function solidAt(x, y) {
 
 function drawBlockGuide() {
   const W = guideCanvas.width, H = guideCanvas.height;
-  const { fontStr, fontSize, tx, ty } = blockGeom;
+  const { width } = blockGeom;
+  const edge = Math.max(2 * dpr, width * 0.08);
 
   guideCtx.clearRect(0, 0, W, H);
-
-  guideCtx.save();
-  guideCtx.font         = fontStr;
-  guideCtx.textBaseline = 'alphabetic';
-  guideCtx.fillStyle    = themeColors.fill;
-  guideCtx.fillText(getLetter(), tx, ty);
-  guideCtx.strokeStyle  = themeColors.guide;
-  guideCtx.lineWidth    = Math.max(3, fontSize * 0.022);
-  guideCtx.lineCap      = 'round';
-  guideCtx.lineJoin     = 'round';
-  guideCtx.setLineDash([fontSize * 0.028, fontSize * 0.052]);
-  guideCtx.strokeText(getLetter(), tx, ty);
-  guideCtx.restore();
+  strokeBlock(guideCtx, themeColors.guide, width);            // the outline...
+  strokeBlock(guideCtx, themeColors.fill, width - 2 * edge);  // ...and the inside to colour in
 
   if (!inkLog.length) {
     const [hx, hy] = blockStartPoint();
@@ -1042,21 +1045,11 @@ function drawBlockGuide() {
   }
 }
 
-// Where the Blocks start dot goes: just inside the top of the letter, in the
-// middle of its leftmost run of pixels there (canvas px)
+// Where the Blocks start dot goes: where the number's first stroke starts (canvas px)
 function blockStartPoint() {
-  const W = mapWidth, H = mapHeight;
-  let top = -1;
-  for (let y = 0; y < H && top < 0; y++)
-    for (let x = 0; x < W; x++) if (solidAt(x, y)) { top = y; break; }
-  if (top < 0) return [W / 2, H / 2];
-  const y = Math.min(H - 1, top + Math.round(blockGeom.fontSize * 0.04));
-  let x0 = 0;
-  while (x0 < W && !solidAt(x0, y)) x0++;
-  if (x0 >= W) return [W / 2, top];
-  let x1 = x0;
-  while (x1 + 1 < W && solidAt(x1 + 1, y)) x1++;
-  return [(x0 + x1) / 2, y];
+  const [, x, y] = getPathStr().match(/M\s*([\d.]+)[\s,]+([\d.]+)/);
+  const { ox, oy, scale } = letterTransform();
+  return [ox + Number(x) * scale, oy + Number(y) * scale];
 }
 
 function toBucket(px, py) {
@@ -1133,8 +1126,8 @@ function markCoverageLine(cssX, cssY, fromX = cssX, fromY = cssY) {
 
 function markCoverageBlock(cssX, cssY) {
   const px  = cssX * dpr, py  = cssY * dpr;
-  const r   = Math.min(hitRadius(), STROKE_CSS * dpr);   // about what the ink visibly paints, so a part
-  const bx  = Math.floor(px / cellPx);                   // left white is not counted as coloured
+  const r   = blockWidth() * BLOCK_REACH;   // a little over the half the ink visibly paints, so one
+  const bx  = Math.floor(px / cellPx);      // pass along the middle colours the number in, wobble and all
   const by  = Math.floor(py / cellPx);
   const cW  = cellPx, cH = cellPx;
   const brx = Math.ceil(r / cW), bry = Math.ceil(r / cH);
@@ -1229,7 +1222,7 @@ function paintSegment(x1, y1, x2, y2) {
   if (onLetter) inkOn += segLen; else inkOff += segLen;
 
   const color = onLetter ? themeColors.on : themeColors.off;
-  const lw    = STROKE_CSS * dpr;
+  const lw    = isLineMode ? STROKE_CSS * dpr : blockWidth();   // Blocks: a brush as wide as the number
 
   drawCtx.save();
   drawCtx.strokeStyle = color;
