@@ -76,8 +76,9 @@ test('P2-3: a device pixel ratio change re-sizes the canvas backing store', asyn
   expect(r.backing).toBe(Math.round(r.css * 2));
 });
 
+// An open stroke (7); a closed loop like the 0 starts anywhere (digits.spec.mjs).
 test('P2-4: a tap in the middle of a stroke does not start it', async ({ page }) => {
-  await loadApp(page);
+  await loadApp(page, { digit: 7 });
   const [s0] = await strokePoints(page);
   await page.mouse.click(...s0[3]);
   const f = await page.evaluate(() => strokes[0].frontier);

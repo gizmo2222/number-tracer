@@ -239,7 +239,7 @@ test.describe('thresholds', () => {
   });
 
   test('a stroke starts only within reach of its first point, not its second', async ({ page }) => {
-    await loadApp(page);
+    await loadApp(page, { digit: 7 });   // an open stroke: a closed loop starts anywhere
     const r = await page.evaluate(() => {
       const [p0, p1] = strokes[0].pts;
       const d = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
