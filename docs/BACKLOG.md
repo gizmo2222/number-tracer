@@ -21,6 +21,14 @@ needs-decision (Nick's call, settings or hands), done, blocked.
 | N11 | Add a licence (the repo has none, like letter-tracer) | start | S | 1 | needs-decision |
 | N12 | A closed loop (0, 8) starts wherever the finger meets it going the right way, not only at the top: Nick traced the 0 from elsewhere and needed two laps | Nick's live test | S | 3 | done |
 | N13 | Blocks: one pass along the number finishes it. The number is its own path stroked `BLOCK_WIDTH` thick, and the brush there is as wide; balance rules hold one pass (and a 10 px wobble) to a star | Nick | M | 3 | done |
+| N14 | After a star, tapping ▶, ◀, Clear or a picker number within 1.8 s leaves the message and ten frame over the new number (confirmed: 3 dots stayed after ▶); `renderLetter(false)` should clear `messageTimer` and hide the message | review 2026-12-17 | S | 3 | todo |
+| N15 | Landscape phone: the celebration covers the number and the ten frame runs onto the bottom bar (phone-land-celebrate in `tools/screens.mjs`) | review 2026-12-17 | S | 2 | todo |
+| N16 | The 8's direction arrow sits at 30% of the stroke, inside the lower loop at the crossing, far from the start; place it near the start (or at a fixed length along) | review 2026-12-17 | S | 2 | todo |
+| N17 | `renderLetter()` empties `inkLog` but leaves `isDrawing` true, so a keyboard press on Clear / ▶ / mode mid-stroke makes every later move throw until the finger lifts (code reading, not reproduced) | review 2026-12-17 | S | 2 | todo |
+| N18 | Theme contrast: Candy's start dot on pink dashes and Chalk's Blocks dot on the pale band are hard to see; Paper's empty ten-frame cells and overlay headings may be near invisible (code reading, not checked in a browser) | review 2026-12-17 | S | 2 | todo |
+| N19 | Lines numbers are small on a phone (the 0 fills about 45% of the width at the default size; Blocks looks bigger at the same setting) | review 2026-12-17 | S | 1 | needs-decision |
+| N20 | Accessibility: the mode button's aria-label hides its visible Lines/Blocks text; dialogs have no focus trap; `user-scalable=no` blocks pinch zoom | review 2026-12-17 | S | 1 | todo |
+| N21 | Blocks: colouring the 1 in rows that overshoot each edge by 10 px stars only a third of the time (balance run); thin bands punish overshoot | balance 2026-12-17 | S | 1 | needs-decision |
 
 ## Decisions (Nick, 2026-12-16)
 
